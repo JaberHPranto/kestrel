@@ -1,5 +1,6 @@
 import type { BoxModel, ElementDescription } from "@kestrel/inspector-core";
 import { create } from "zustand";
+import type { ColorMatches } from "../../lib/color-match";
 
 /** An element on the page plus its latest measurements. */
 export interface Target {
@@ -32,6 +33,8 @@ export interface InspectorStore {
   hovered: Target | null;
   /** True while Alt is held: show distances from the selection to the hovered element. */
   measuring: boolean;
+  /** The last color the eyedropper picked, shown in a card by the toolbar. */
+  picked: ColorMatches | null;
   selected: Target | null;
   /** Whether the padding and margin handles show on the selection. */
   showSpacing: boolean;
@@ -40,6 +43,7 @@ export interface InspectorStore {
 
 export const useInspectorStore = create<InspectorStore>(() => ({
   composer: null,
+  picked: null,
   showSpacing: true,
   tool: "inspect",
   dragging: false,

@@ -1,5 +1,6 @@
 import type { TokenProfile } from "@kestrel/tw-engine";
 import { defineExtensionMessaging } from "@webext-core/messaging";
+import type { PageAnalysis } from "../features/color/analyze";
 import type { ElementSnapshot } from "./snapshot";
 
 export interface InspectorState {
@@ -39,6 +40,8 @@ interface ProtocolMap {
   "notes:reveal": (data: { selector: string }) => boolean;
   /** panel → content: turn the inspector on in note mode, so the next click starts a note. */
   "notes:start": () => InspectorState;
+  /** panel → content: every color and font the page shows, counted. */
+  "page:analyze": () => PageAnalysis;
   /** content → background: open the side panel for the sender's tab. */
   "panel:open": () => { opened: boolean };
   /** panel → content: the shadcn tokens the page defines, with their values. */

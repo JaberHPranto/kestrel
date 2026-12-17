@@ -68,6 +68,8 @@ function ToolButton({
 }
 
 interface ToolbarProps {
+  /** A card shown between the hint and the toolbar, such as a picked color. */
+  card?: ReactNode;
   dock: Dock;
   hint: string;
   measuring: boolean;
@@ -75,6 +77,7 @@ interface ToolbarProps {
   onClose: () => void;
   onMoveDock: () => void;
   onOpenPanel: () => void;
+  onPickColor: () => void;
   onToggleNotes: () => void;
   onToggleSpacing: () => void;
   onToggleType: () => void;
@@ -85,12 +88,14 @@ interface ToolbarProps {
 
 /** The floating HUD toolbar, at the bottom of the page or the top. */
 export function Toolbar({
+  card,
   dock,
   measuring,
   hint,
   noteCount,
   onToggleNotes,
   onToggleSpacing,
+  onPickColor,
   onToggleType,
   onUseInspect,
   showSpacing,
@@ -118,6 +123,7 @@ export function Toolbar({
       >
         {hint}
       </p>
+      {card}
       <div
         aria-label="Kestrel tools"
         className="bg-graphite flex h-11 items-center gap-0.5 rounded-xl p-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06),0_10px_30px_-8px_rgb(29_32_38/0.45)]"
@@ -149,7 +155,7 @@ export function Toolbar({
         >
           <TypeIcon />
         </ToolButton>
-        <ToolButton label="Pick a color" soon>
+        <ToolButton label="Pick a color (C)" onClick={onPickColor}>
           <ColorIcon />
         </ToolButton>
         <ToolButton label="Yoink element" soon>

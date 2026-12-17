@@ -62,6 +62,8 @@ export interface InspectorController {
 export interface ControllerHooks {
   /** Whether there's an edit to undo. */
   canUndo: () => boolean;
+  /** Opens the eyedropper (C). */
+  onPickColor: () => void;
   /** Undoes the latest edit (Ctrl+Z or ⌘Z on the page). */
   onUndo: () => void;
 }
@@ -213,6 +215,9 @@ export function createInspectorController(
       onEscape(event);
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       onArrow(event);
+    } else if (plainKey && event.key.toLowerCase() === "c") {
+      claim(event);
+      hooks.onPickColor();
     } else if (plainKey && TOOL_KEYS[event.key.toLowerCase()]) {
       claim(event);
       const wanted = TOOL_KEYS[event.key.toLowerCase()] as Tool;
@@ -271,6 +276,7 @@ export function createInspectorController(
         selected: null,
         measuring: false,
         composer: null,
+        picked: null,
         tool: "inspect",
       });
       broadcast();

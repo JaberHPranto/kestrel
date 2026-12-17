@@ -309,6 +309,20 @@ async def main() -> None:
             await panel.get_by_text("1 note on this page").wait_for()
             check(True, "Reset removes the class-change entry")
 
+            # Assets: the page's colors and fonts
+            await panel.get_by_role("tab", name="Assets").click()
+            await panel.get_by_text("Copy as @theme").wait_for()
+            colors = await panel.get_by_text("Colors (").inner_text()
+            check(int(colors.split("(")[1].rstrip(")")) >= 4, f"the Assets tab lists the page's colors ({colors})")
+            check(await panel.get_by_text("zinc-200 · border").count() == 1,
+                  "page colors are named after the nearest Tailwind color")
+            check(await panel.get_by_text("primary · text, bg").count() == 1,
+                  "a color that matches a page token is named after the token")
+            check(await panel.get_by_text("Fonts (").count() == 1 and await panel.get_by_text("Sizes ").count() > 0,
+                  "the Assets tab lists fonts with their sizes")
+            await panel.wait_for_timeout(300)
+            await panel.screenshot(path=OUT / "13-assets.png", full_page=True)
+
             # A bottom bar in the page's top layer (like an app shell's tab bar) must not cover the HUD
             covered_js = """() => {
               const host = document.querySelector('kestrel-hud');

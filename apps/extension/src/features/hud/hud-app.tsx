@@ -4,6 +4,8 @@ import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
 import { useCallback, useState } from "react";
 import { sendMessage } from "../../lib/messaging";
 import { currentPage, useNotes } from "../../lib/notes-store";
+import { ColorCard } from "../color/color-card";
+import { pickColor } from "../color/pick";
 import {
   beginDrag,
   dragSpacing,
@@ -66,6 +68,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
     tool,
     composer,
     showSpacing,
+    picked,
   } = useInspectorStore();
   const notes = useNotes(enabled ? currentPage() : null);
   const [panelHint, setPanelHint] = useState<string | null>(null);
@@ -77,6 +80,16 @@ export function HudApp({ controller }: { controller: InspectorController }) {
   }, []);
   const close = useCallback(() => controller.setEnabled(false), [controller]);
   const { dock, toggle: moveDock } = useToolbarDock();
+  const [noEyedropper, setNoEyedropper] = useState(false);
+  const pick = useCallback(() => {
+    pickColor()
+      .then((available) => setNoEyedropper(!available))
+      .catch(() => undefined);
+  }, []);
+  const closeColor = useCallback(
+    () => useInspectorStore.setState({ picked: null }),
+    []
+  );
   const toggleType = useCallback(
     () =>
       controller.setTool(
@@ -185,9 +198,15 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         <NoteComposer composer={composer} dock={dock} key={composer.openedAt} />
       ) : null}
       <Toolbar
+        card={
+          picked ? <ColorCard matches={picked} onClose={closeColor} /> : null
+        }
         dock={dock}
         hint={
           panelHint ??
+          (noEyedropper
+            ? "This Chrome has no eyedropper. Update Chrome to pick colors."
+            : null) ??
           (tool === "note"
             ? noteHint(notes.length, composer !== null)
             : hintFor(tool, selected !== null, measuring))
@@ -197,6 +216,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         onClose={close}
         onMoveDock={moveDock}
         onOpenPanel={openPanel}
+        onPickColor={pick}
         onToggleNotes={toggleNotes}
         onToggleSpacing={toggleSpacing}
         onToggleType={toggleType}

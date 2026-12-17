@@ -8,6 +8,7 @@ import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
 import { sendMessage } from "../../lib/messaging";
 import { announcePanel, panelTabId } from "../../lib/side-panel";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
+import { PageStyles } from "../assets/page-styles";
 import { TailwindView } from "../editor/tailwind-view";
 import { NotesView } from "../notes/notes-view";
 import { EmptyState } from "./empty-state";
@@ -148,13 +149,17 @@ export function SidePanelApp() {
               : "Start the inspector, then click an element on the page."}
           </EmptyState>
         ) : null}
-        {tab === "assets" ? (
+        {tab === "assets" && state.enabled ? (
+          <PageStyles tabId={tabId} />
+        ) : null}
+        {tab === "assets" && !state.enabled ? (
           <EmptyState
+            action={startButton}
             mascot="capturing"
-            title="Collect SVGs, images and screenshots"
+            title="Colors, fonts and assets"
           >
-            Save pieces of any page to a library you can search later. Coming
-            soon.
+            See every color and font this page uses, pick colors with the
+            eyedropper (C), and soon save SVGs and screenshots to a library.
           </EmptyState>
         ) : null}
         {tab === "notes" ? (

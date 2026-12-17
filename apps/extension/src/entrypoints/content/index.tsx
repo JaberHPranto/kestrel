@@ -6,6 +6,8 @@ import { browser } from "wxt/browser";
 import type { ShadowRootContentScriptUi } from "wxt/utils/content-script-ui/shadow-root";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { analyzePage } from "../../features/color/analyze";
+import { pickColor } from "../../features/color/pick";
 import {
   applyClasses,
   canUndo,
@@ -74,6 +76,9 @@ export default defineContentScript({
     const controller = createInspectorController(() => ui?.shadowHost ?? null, {
       canUndo,
       onUndo: undoLatest,
+      onPickColor: () => {
+        pickColor().catch(() => undefined);
+      },
     });
 
     let stopKeepingOnTop: () => void = () => undefined;
@@ -125,6 +130,7 @@ export default defineContentScript({
       return readTokenProfile((name) => root.getPropertyValue(name));
     });
     onMessage("inspector:get-state", state);
+    onMessage("page:analyze", () => analyzePage(ui?.shadowHost ?? null));
     onMessage("editor:undo", () => {
       undoLatest();
       return state();
