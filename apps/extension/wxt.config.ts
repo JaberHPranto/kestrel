@@ -18,6 +18,10 @@ export default defineConfig({
         suggested_key: { default: "Alt+Shift+K" },
         description: "Turn the inspector on or off",
       },
+      "toggle-panel": {
+        suggested_key: { default: "Alt+Shift+P" },
+        description: "Open or close the side panel",
+      },
     },
     web_accessible_resources: [
       { resources: ["fonts/*.woff2"], matches: ["<all_urls>"] },

@@ -1,4 +1,5 @@
-import type { Note } from "@kestrel/inspector-core";
+import type { Note, NoteTarget } from "@kestrel/inspector-core";
+import { classChange } from "@kestrel/inspector-core";
 import { useCallback, useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 
@@ -25,15 +26,21 @@ async function saveNotes(page: string, notes: Note[]) {
   }
 }
 
+/** Adds your note; an automatic class-change entry on the same element is folded into it. */
 export async function addNote(note: Note) {
-  await saveNotes(note.page, [...(await loadNotes(note.page)), note]);
+  const notes = await loadNotes(note.page);
+  const kept = notes.filter(
+    (n) => !(n.auto && n.target.selector === note.target.selector)
+  );
+  await saveNotes(note.page, [...kept, note]);
 }
 
+/** Writing on an automatic class-change entry turns it into a note of your own. */
 export async function updateNoteText(page: string, id: string, text: string) {
   const notes = await loadNotes(page);
   await saveNotes(
     page,
-    notes.map((n) => (n.id === id ? { ...n, text } : n))
+    notes.map((n) => (n.id === id ? { ...n, text, auto: false } : n))
   );
 }
 
@@ -42,6 +49,38 @@ export async function deleteNote(page: string, id: string) {
     page,
     (await loadNotes(page)).filter((n) => n.id !== id)
   );
+}
+
+/**
+ * Brings the notes on one element up to date after its classes changed on the page. Notes you
+ * wrote take the new class change along. An element with a change but no note of yours gets an
+ * automatic entry, so the change still reaches Claude Code; it goes away when you reset the
+ * element or write a note on it.
+ */
+export async function syncChange(page: string, target: NoteTarget) {
+  const notes = await loadNotes(page);
+  const onElement = (n: Note) => n.target.selector === target.selector;
+  const hasOwnNote = notes.some((n) => onElement(n) && !n.auto);
+  const changed = classChange(target) !== null;
+  const existingAuto = notes.find((n) => onElement(n) && n.auto);
+
+  let next = notes
+    .map((n) => (onElement(n) ? { ...n, target } : n))
+    .filter((n) => !(onElement(n) && n.auto && (hasOwnNote || !changed)));
+  if (changed && !hasOwnNote && !existingAuto) {
+    next = [
+      ...next,
+      {
+        id: crypto.randomUUID(),
+        createdAt: Date.now(),
+        page,
+        text: "",
+        auto: true,
+        target,
+      },
+    ];
+  }
+  await saveNotes(page, next);
 }
 
 export function clearNotes(page: string) {

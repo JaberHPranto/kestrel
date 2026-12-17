@@ -1,5 +1,6 @@
 import type { Note } from "@kestrel/inspector-core";
 import { useCallback } from "react";
+import { cn } from "../../lib/cn";
 import { findTarget } from "./capture";
 
 const SIZE = 20;
@@ -25,12 +26,18 @@ function Pin({ el, index, note, onOpen }: PinProps) {
   const open = useCallback(() => onOpen(el, note), [el, note, onOpen]);
   return (
     <button
-      aria-label={`Note ${index + 1}: ${note.text}`}
-      className="bg-ultramarine text-paper border-paper pointer-events-auto absolute flex cursor-pointer items-center justify-center rounded-full border-2 font-mono text-[11px] font-medium shadow-[0_2px_6px_rgb(29_32_38/0.3)] hover:scale-110"
+      aria-label={`Note ${index + 1}: ${note.text || "class change"}`}
+      className={cn(
+        "pointer-events-auto absolute flex cursor-pointer items-center justify-center rounded-full border-2 font-mono text-[11px] font-medium shadow-[0_2px_6px_rgb(29_32_38/0.3)] hover:scale-110",
+        // A class change without a note of yours: hollow, so written notes stand out.
+        note.auto
+          ? "bg-paper text-ultramarine border-ultramarine"
+          : "bg-ultramarine text-paper border-paper"
+      )}
       data-note-pin={index + 1}
       onClick={open}
       style={{ left, top, width: SIZE, height: SIZE }}
-      title={note.text}
+      title={note.text || "Class change. Click to add a note."}
       type="button"
     >
       {index + 1}

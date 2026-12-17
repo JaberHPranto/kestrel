@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { KestrelMark } from "../../components/kestrel-mark";
 import { Button } from "../../components/ui/button";
 import { Kbd } from "../../components/ui/kbd";
@@ -6,7 +6,7 @@ import type { TabItem } from "../../components/ui/segmented-tabs";
 import { SegmentedTabs } from "../../components/ui/segmented-tabs";
 import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
 import { sendMessage } from "../../lib/messaging";
-import { panelTabId } from "../../lib/side-panel";
+import { announcePanel, panelTabId } from "../../lib/side-panel";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
 import { TailwindView } from "../editor/tailwind-view";
 import { NotesView } from "../notes/notes-view";
@@ -36,6 +36,11 @@ export function SidePanelApp() {
   const [pinnedTab] = useState(panelTabId);
   const { tabId, state, problem, busy, setEnabled } =
     useActiveTabInspector(pinnedTab);
+  // Lets the panel shortcut close this panel when pressed again.
+  useEffect(
+    () => (pinnedTab === null ? undefined : announcePanel(pinnedTab)),
+    [pinnedTab]
+  );
   const host = state.selection ? pageHost(state.selection.page) : null;
   const start = useCallback(() => setEnabled(true), [setEnabled]);
   const stop = useCallback(() => setEnabled(false), [setEnabled]);

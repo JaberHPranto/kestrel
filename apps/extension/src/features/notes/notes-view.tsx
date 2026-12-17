@@ -4,6 +4,7 @@ import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Kbd } from "../../components/ui/kbd";
+import { cn } from "../../lib/cn";
 import { sendMessage } from "../../lib/messaging";
 import {
   clearNotes,
@@ -58,7 +59,14 @@ function NoteCard({ index, note, tabId }: NoteCardProps) {
 
   return (
     <li className="border-hairline flex gap-3 border-b px-4 py-3.5 last:border-b-0">
-      <span className="bg-ultramarine text-paper mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium">
+      <span
+        className={cn(
+          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium",
+          note.auto
+            ? "border-ultramarine text-ultramarine border-[1.5px]"
+            : "bg-ultramarine text-paper"
+        )}
+      >
         {index + 1}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -81,7 +89,14 @@ function NoteCard({ index, note, tabId }: NoteCardProps) {
             </div>
           </>
         ) : (
-          <p className="m-0 text-sm whitespace-pre-wrap">{note.text}</p>
+          <p
+            className={cn(
+              "m-0 text-sm whitespace-pre-wrap",
+              note.auto && "text-slate"
+            )}
+          >
+            {note.auto ? "Class change, no note yet" : note.text}
+          </p>
         )}
         <p className="text-slate m-0 truncate font-mono text-[11.5px]">
           {target.label === target.tag ? `<${target.tag}>` : target.label}
@@ -113,7 +128,7 @@ function NoteCard({ index, note, tabId }: NoteCardProps) {
               Show on page
             </Button>
             <Button onClick={edit} size="sm" variant="ghost">
-              Edit
+              {note.auto ? "Add a note" : "Edit"}
             </Button>
             <Button
               className="hover:text-danger"
@@ -183,8 +198,8 @@ export function NotesView({ page, tabId, onStartNotes }: NotesViewProps) {
         title="Notes for Claude Code"
       >
         Click elements and write what should change, like “this heading can be
-        larger”. Then copy every note as one prompt and paste it into Claude
-        Code.
+        larger”. Class changes you make show up here too. Then copy it all as
+        one prompt and paste it into Claude Code.
       </EmptyState>
     );
   }

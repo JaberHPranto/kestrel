@@ -21,6 +21,11 @@ export interface NoteTarget {
 }
 
 export interface Note {
+  /**
+   * True for an entry Kestrel made itself because you changed the element's classes without
+   * writing a note on it. Its text is empty; the class change is the request.
+   */
+  auto?: boolean;
   createdAt: number;
   id: string;
   /** Page location, without query or hash. */
@@ -31,13 +36,18 @@ export interface Note {
 
 const code = (value: string) => `\`${value.replaceAll("`", "'")}\``;
 
+/** More classes than this reads as a component's generated output, not something to search for. */
+const MAX_CLASSES = 8;
+/** App root wrappers add nothing to a selector: React, Next.js and Vite templates use these. */
+const ROOT_SEGMENT = /^[a-z]+#(?:root|__next|app)\s*>\s*/u;
+
 function describeTarget(target: NoteTarget): string {
   const parts = [code(`<${target.tag}>`)];
   if (target.label !== target.tag) {
     parts.push(`(${target.label})`);
   }
   if (target.text) {
-    parts.push(`with the text "${target.text}"`);
+    parts.push(`"${target.text}"`);
   }
   if (target.context) {
     parts.push(`inside ${target.context}`);
@@ -61,32 +71,37 @@ export function classChange(
 
 function noteLines(note: Note, index: number): string[] {
   const { target } = note;
-  const lines = [`${index + 1}. ${note.text.trim().replaceAll("\n", "\n   ")}`];
-  lines.push(`   - Element: ${describeTarget(target)}`);
+  const change = classChange(target);
+  const request = note.text.trim()
+    ? note.text.trim().replaceAll("\n", "\n   ")
+    : "Make the class change I tried on the page";
+  const lines = [`${index + 1}. ${request}`, `   - ${describeTarget(target)}`];
   if (target.source) {
     lines.push(`   - Source: ${code(target.source)}`);
   }
-  const change = classChange(target);
-  const shipped = change ? (target.originalClasses ?? []) : target.classes;
-  if (shipped.length) {
+  if (change) {
+    const parts = [
+      change.removed.length ? `remove ${code(change.removed.join(" "))}` : "",
+      change.added.length ? `add ${code(change.added.join(" "))}` : "",
+    ].filter(Boolean);
+    lines.push(`   - Class change: ${parts.join(", ")}`);
+  }
+  const shipped = target.originalClasses ?? target.classes;
+  // Text finds the element; classes help only when there's no text, and only when short.
+  if (!target.text && shipped.length > 0 && shipped.length <= MAX_CLASSES) {
     lines.push(`   - Classes: ${code(shipped.join(" "))}`);
   }
-  if (change) {
-    const tried = [
-      change.removed.length ? `removed ${code(change.removed.join(" "))}` : "",
-      change.added.length ? `added ${code(change.added.join(" "))}` : "",
-    ].filter(Boolean);
+  if (!(target.text || target.source)) {
     lines.push(
-      `   - I tried this on the page and liked it: ${tried.join(", ")}`
+      `   - Selector: ${code(target.selector.replace(ROOT_SEGMENT, ""))}`
     );
   }
-  lines.push(`   - Selector: ${code(target.selector)}`);
   return lines;
 }
 
 /**
  * The notes as one prompt to paste into a coding agent. Notes are grouped by page, in the order
- * they were written.
+ * they were written. Kept short: the element's text is what the agent searches for.
  */
 export function notesToPrompt(notes: readonly Note[]): string {
   if (notes.length === 0) {
@@ -94,13 +109,10 @@ export function notesToPrompt(notes: readonly Note[]): string {
   }
   const sorted = [...notes].sort((a, b) => a.createdAt - b.createdAt);
   const pages = [...new Set(sorted.map((n) => n.page))];
-  const intro =
-    pages.length === 1
-      ? `I reviewed the UI at ${pages[0]} and left these notes. Please make each change in the code.`
-      : "I reviewed the UI on these pages and left notes. Please make each change in the code.";
+  const where =
+    pages.length === 1 ? `Notes on ${pages[0]}.` : "Notes on these pages.";
   const out = [
-    intro,
-    "Each note says which element it is about: its text, its classes as shipped, and a CSS selector from the rendered page. Find the component that renders it before changing anything, and keep to the project's existing styles and tokens.",
+    `${where} Find each element by its text (or its source, classes or selector), then change the code. Keep to the project's existing components, styles and tokens.`,
   ];
   let index = 0;
   for (const page of pages) {

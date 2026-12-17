@@ -226,21 +226,41 @@ async def main() -> None:
                   "Esc in the note box closes it and keeps the inspector on")
             await page.keyboard.press("Escape")
 
+            # A class change without a note still reaches the prompt
+            team = await page.get_by_text("Team", exact=True).bounding_box()
+            await page.mouse.click(team["x"] + team["width"] / 2, team["y"] + team["height"] / 2)
+            await panel.get_by_role("tab", name="Tailwind").click()
+            field = panel.get_by_role("combobox", name="Add a class")
+            await field.fill("underline")
+            await field.press("Enter")
+            await page.wait_for_timeout(800)
+
             await panel.get_by_role("tab", name="Notes").click()
-            await panel.get_by_text("2 notes on this page").wait_for()
+            await panel.get_by_text("3 notes on this page").wait_for()
+            check(await panel.get_by_text("Class change, no note yet").count() == 1,
+                  "a class change without a note shows up as its own entry")
             check(True, "the Notes tab lists both notes")
             await panel.get_by_text("Preview the prompt").click()
             prompt = await panel.locator("pre").inner_text()
-            check("1. This label can be larger and bolder" in prompt and 'with the text "Pro"' in prompt,
+            check("1. This label can be larger and bolder" in prompt and '"Pro"' in prompt,
                   "the prompt names the first element by its text")
-            check("2. Padding can be decreased" in prompt and "`h-10 rounded-md`" in prompt,
-                  "the prompt lists the second element's classes")
+            check("2. Padding can be decreased" in prompt and '"Get started"' in prompt,
+                  "the prompt lists the second element's request")
+            check("3. Make the class change I tried on the page" in prompt and "add `underline`" in prompt,
+                  "the class change is in the prompt")
             await panel.screenshot(path=OUT / "10-notes-panel.png", full_page=True)
             await panel.get_by_role("button", name="Delete").nth(1).click()
-            await panel.get_by_text("1 note on this page").wait_for()
+            await panel.get_by_text("2 notes on this page").wait_for()
             await page.wait_for_timeout(300)
             pins = await page.evaluate(pins_js)
-            check(pins == 1, "deleting in the panel removes the pin on the page")
+            check(pins == 2, "deleting in the panel removes the pin on the page")
+            # Resetting the edited element removes its automatic entry
+            await panel.get_by_role("tab", name="Tailwind").click()
+            await panel.get_by_role("button", name="Reset").click()
+            await page.wait_for_timeout(800)
+            await panel.get_by_role("tab", name="Notes").click()
+            await panel.get_by_text("1 note on this page").wait_for()
+            check(True, "Reset removes the class-change entry")
 
             # A bottom bar in the page's top layer (like an app shell's tab bar) must not cover the HUD
             covered_js = """() => {

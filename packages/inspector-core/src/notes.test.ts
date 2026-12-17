@@ -57,32 +57,61 @@ describe("notesToPrompt", () => {
 
   it("numbers notes in the order they were written", () => {
     const prompt = notesToPrompt([card, heading]);
-    expect(prompt.startsWith(`I reviewed the UI at ${PAGE}`)).toBe(true);
+    expect(prompt.startsWith(`Notes on ${PAGE}.`)).toBe(true);
     expect(prompt.indexOf("1. This heading")).toBeLessThan(
       prompt.indexOf("2. Padding")
     );
   });
 
-  it("describes the element so it can be found in code", () => {
+  it("finds elements with text by their text alone", () => {
     const prompt = notesToPrompt([heading]);
     expect(prompt).toContain(
-      '- Element: `<h2>` with the text "Today at a glance" inside Card'
+      '1. This heading can be larger\n   - `<h2>` "Today at a glance" inside Card'
     );
-    expect(prompt).toContain("- Classes: `text-lg font-semibold`");
-    expect(prompt).toContain(
-      "- Selector: `main > section:nth-of-type(3) > h2`"
-    );
-    expect(prompt).not.toContain("Source:");
+    expect(prompt).not.toContain("Classes:");
+    expect(prompt).not.toContain("Selector:");
   });
 
-  it("shows shipped classes, the tried change and the source", () => {
+  it("uses source, classes and change for elements without text", () => {
     const prompt = notesToPrompt([card]);
-    expect(prompt).toContain("- Element: `<div>` (Card) inside #pricing");
+    expect(prompt).toContain("- `<div>` (Card) inside #pricing");
     expect(prompt).toContain("- Source: `src/components/pricing.tsx:42`");
+    expect(prompt).toContain("- Class change: remove `p-6`, add `p-4`");
     expect(prompt).toContain("- Classes: `rounded-xl p-6`");
-    expect(prompt).toContain(
-      "- I tried this on the page and liked it: removed `p-6`, added `p-4`"
-    );
+    expect(prompt).not.toContain("Selector:");
+  });
+
+  it("falls back to a selector without the app root", () => {
+    const icon: Note = {
+      ...heading,
+      target: {
+        ...heading.target,
+        tag: "svg",
+        label: "svg",
+        text: null,
+        classes: [],
+        selector: "div#root > main > form > svg",
+      },
+    };
+    expect(notesToPrompt([icon])).toContain("- Selector: `main > form > svg`");
+  });
+
+  it("leaves out long generated class lists", () => {
+    const button: Note = {
+      ...heading,
+      target: {
+        ...heading.target,
+        text: null,
+        classes: Array.from({ length: 12 }, (_, i) => `c-${i}`),
+      },
+    };
+    expect(notesToPrompt([button])).not.toContain("Classes:");
+  });
+
+  it("words an automatic class-change entry as a request", () => {
+    const prompt = notesToPrompt([{ ...card, auto: true, text: "" }]);
+    expect(prompt).toContain("1. Make the class change I tried on the page");
+    expect(prompt).toContain("- Class change: remove `p-6`, add `p-4`");
   });
 
   it("groups notes by page", () => {

@@ -1,7 +1,12 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { onMessage, sendMessage } from "../lib/messaging";
-import { openPanelFor } from "../lib/side-panel";
+import { openPanelFor, PANEL_PORT } from "../lib/side-panel";
+
+type Port = ReturnType<typeof browser.runtime.connect>;
+
+/** Tabs whose side panel is open right now, with the port to reach it. */
+const openPanels = new Map<number, Port>();
 
 /** Injects the inspector into a tab unless it is already there. Uses the activeTab grant. */
 async function ensureInjected(tabId: number) {
@@ -44,7 +49,33 @@ export default defineBackground(() => {
     );
   });
 
+  browser.runtime.onConnect.addListener((port) => {
+    const [name, id] = port.name.split(":");
+    const tabId = Number(id);
+    if (name !== PANEL_PORT || !Number.isInteger(tabId)) {
+      return;
+    }
+    openPanels.set(tabId, port);
+    port.onDisconnect.addListener(() => {
+      if (openPanels.get(tabId) === port) {
+        openPanels.delete(tabId);
+      }
+    });
+  });
+
   browser.commands.onCommand.addListener((command, tab) => {
+    if (command === "toggle-panel" && tab?.id !== undefined) {
+      const open = openPanels.get(tab.id);
+      if (open) {
+        open.postMessage("close");
+      } else {
+        // Opened right away, inside the key press, or Chrome refuses it.
+        openPanelFor(tab.id).catch((error: unknown) =>
+          console.warn("[kestrel] could not open the side panel", error)
+        );
+      }
+      return;
+    }
     if (command === "toggle-inspector" && tab?.id !== undefined) {
       toggleInTab(tab.id).catch((error: unknown) =>
         console.warn("[kestrel] could not toggle the inspector", error)

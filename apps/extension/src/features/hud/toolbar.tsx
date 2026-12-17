@@ -173,6 +173,7 @@ export function Toolbar({
         <button
           className="text-paper hover:bg-graphite-soft flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium"
           onClick={onOpenPanel}
+          title="Open panel (Alt+Shift+P)"
           type="button"
         >
           <PanelIcon />

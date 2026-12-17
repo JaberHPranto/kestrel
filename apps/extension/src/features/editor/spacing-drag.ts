@@ -4,6 +4,7 @@ import {
   spacingRule,
   spacingSideValue,
 } from "@kestrel/tw-engine/spacing-edit";
+import { trackChange } from "../notes/track-changes";
 import { applyDraggedClasses, currentClassesOf } from "./page-editor";
 
 /** Tailwind's spacing unit on this page: 0.25rem, so a quarter of the root font size. */
@@ -52,6 +53,7 @@ export function dragSpacing(
     }
   }
   applyDraggedClasses(el, edit.classes, rules);
+  trackChange(el);
   return edit.className;
 }
 

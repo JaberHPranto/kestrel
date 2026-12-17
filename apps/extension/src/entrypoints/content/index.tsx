@@ -11,6 +11,7 @@ import { HudApp } from "../../features/hud/hud-app";
 import { keepOnTop } from "../../features/hud/top-layer";
 import { createInspectorController } from "../../features/inspector/controller";
 import { findTarget } from "../../features/notes/capture";
+import { trackChange } from "../../features/notes/track-changes";
 import { onMessage } from "../../lib/messaging";
 
 declare global {
@@ -89,6 +90,7 @@ export default defineContentScript({
       const el = controller.selectedElement();
       if (el) {
         applyClasses(el, data.classes, data.css);
+        trackChange(el);
         // Re-measure: new classes can change the size, and the panel needs the new snapshot.
         controller.select(el);
       }
@@ -98,6 +100,7 @@ export default defineContentScript({
       const el = controller.selectedElement();
       if (el) {
         resetClasses(el);
+        trackChange(el);
         controller.select(el);
       }
       return state();
