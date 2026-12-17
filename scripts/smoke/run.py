@@ -197,6 +197,19 @@ async def main() -> None:
             check(sel["box"]["edges"]["padding"]["top"] == 24 and "pt-10" not in sel["description"]["classes"],
                   "Ctrl+Z undoes the whole drag in one step")
 
+            # Alt alone measures; Alt with another key (a shortcut) doesn't
+            await page.bring_to_front()
+            await page.keyboard.down("Alt")
+            await page.wait_for_timeout(100)
+            measuring_js = "() => !!document.querySelector('kestrel-hud').shadowRoot.querySelector('[aria-label=\"Measure: hold Alt\"][aria-pressed=true]')"
+            alone = await page.evaluate(measuring_js)
+            await page.keyboard.down("Shift")
+            await page.wait_for_timeout(100)
+            combo = await page.evaluate(measuring_js)
+            await page.keyboard.up("Shift")
+            await page.keyboard.up("Alt")
+            check(alone and not combo, f"Alt alone measures, Alt+Shift doesn't ({alone}, {combo})")
+
             # Notes: N for note mode, click an element, type, Enter
             pins_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelectorAll('[data-note-pin]').length"
             await page.bring_to_front()

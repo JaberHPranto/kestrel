@@ -19,7 +19,7 @@ export default defineConfig({
         description: "Turn the inspector on or off",
       },
       "toggle-panel": {
-        suggested_key: { default: "Alt+Shift+L" },
+        suggested_key: { default: "Ctrl+Shift+K", mac: "Command+Shift+K" },
         description: "Open or close the side panel",
       },
     },

@@ -175,12 +175,11 @@ export function createInspectorController(
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    // Typing in Kestrel's note box or in a field on the page: no shortcuts.
-    if (isTyping(event)) {
-      return;
-    }
-    const plainKey = !(event.ctrlKey || event.metaKey || event.altKey);
+  /**
+   * Undo and Alt. Returns true when the key was one of them, so nothing else handles it.
+   * Alt alone measures; Alt as part of a shortcut (Alt+Shift+K) doesn't.
+   */
+  const onModifierKey = (event: KeyboardEvent): boolean => {
     const undoKey =
       (event.ctrlKey || event.metaKey) &&
       !event.shiftKey &&
@@ -188,9 +187,26 @@ export function createInspectorController(
     if (undoKey) {
       claim(event);
       hooks.onUndo();
-    } else if (event.key === "Alt") {
-      store.setState({ measuring: true });
-    } else if (event.key === "Escape") {
+      return true;
+    }
+    if (event.key === "Alt") {
+      const alone = !(event.shiftKey || event.ctrlKey || event.metaKey);
+      store.setState({ measuring: alone });
+      return true;
+    }
+    if (event.altKey && store.getState().measuring) {
+      store.setState({ measuring: false });
+    }
+    return false;
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Typing in Kestrel's note box or in a field on the page: no shortcuts.
+    if (isTyping(event) || onModifierKey(event)) {
+      return;
+    }
+    const plainKey = !(event.ctrlKey || event.metaKey || event.altKey);
+    if (event.key === "Escape") {
       onEscape(event);
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       onArrow(event);
