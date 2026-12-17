@@ -14,6 +14,7 @@ export type { SpacingMatch, SpacingUtility } from "./spacing";
 export { DEFAULT_SPACING_PX, spacingClass, spacingStep } from "./spacing";
 export type { Side, SpacingEdit, SpacingKind } from "./spacing-edit";
 export { setSpacingSide, spacingRule } from "./spacing-edit";
+export { stepClass } from "./step";
 export type { ExtractedTheme } from "./theme-css";
 export { extractThemeCss } from "./theme-css";
 export type { TokenProfile } from "./tokens";

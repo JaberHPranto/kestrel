@@ -37,17 +37,17 @@ export default defineWebExtConfig({
 
 ### Using it
 
-| Action                         | How                                                                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>               |
-| Select an element              | Click it (the page doesn't receive the click)                                                        |
-| Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                             |
-| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                          |
-| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                       |
-| Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off              |
-| Change padding or margin       | Drag the green (padding) or orange (margin) handles on the selection; <kbd>Shift</kbd> for 1px steps |
-| Use your own theme tokens      | Side panel → **Tailwind** → **Project theme** → choose or paste `globals.css`                        |
-| Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup                           |
+| Action                         | How                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>                            |
+| Select an element              | Click it (the page doesn't receive the click)                                                                     |
+| Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                                          |
+| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                                       |
+| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                                    |
+| Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off                           |
+| Change padding or margin       | Drag the green (padding) or orange (margin) handles; 8px of movement per 4px step, <kbd>Shift</kbd> for 1px steps |
+| Use your own theme tokens      | Side panel → **Tailwind** → **Project theme** → choose or paste `globals.css`                                     |
+| Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup                                        |
 
 Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 

@@ -1,11 +1,11 @@
 import { useCallback } from "react";
-import { browser } from "wxt/browser";
 import { KestrelMark } from "../../components/kestrel-mark";
 import type { MascotState } from "../../components/mascot";
 import { Mascot } from "../../components/mascot";
 import { Button } from "../../components/ui/button";
 import { Kbd } from "../../components/ui/kbd";
 import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
+import { openPanelFor } from "../../lib/side-panel";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
 
 export function PopupApp() {
@@ -16,7 +16,7 @@ export function PopupApp() {
       return;
     }
     // Must run straight from the click so Chrome treats it as a user gesture.
-    browser.sidePanel.open({ tabId }).then(
+    openPanelFor(tabId).then(
       () => window.close(),
       () => undefined
     );

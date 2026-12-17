@@ -1,5 +1,9 @@
 import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
-import { setSpacingSide, spacingRule } from "@kestrel/tw-engine/spacing-edit";
+import {
+  setSpacingSide,
+  spacingRule,
+  spacingSideValue,
+} from "@kestrel/tw-engine/spacing-edit";
 import { applyDraggedClasses, currentClassesOf } from "./page-editor";
 
 /** Tailwind's spacing unit on this page: 0.25rem, so a quarter of the root font size. */
@@ -8,6 +12,21 @@ export function spacingBase(): number {
     window.getComputedStyle(document.documentElement).fontSize
   );
   return (Number.isFinite(root) && root > 0 ? root : 16) / 4;
+}
+
+/**
+ * Where a drag on this side starts. An auto margin (mx-auto) measures as whatever space is left
+ * over, which is no useful starting point, so it starts from 0.
+ */
+export function dragStart(
+  el: Element,
+  kind: SpacingKind,
+  side: Side,
+  measured: number
+): number {
+  return spacingSideValue(currentClassesOf(el), kind, side) === "auto"
+    ? 0
+    : measured;
 }
 
 /**

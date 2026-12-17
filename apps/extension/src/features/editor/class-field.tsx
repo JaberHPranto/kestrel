@@ -1,7 +1,14 @@
 import type { TailwindEngine } from "@kestrel/tw-engine";
-import { searchClasses } from "@kestrel/tw-engine";
+import { searchClasses, stepClass } from "@kestrel/tw-engine";
 import type { KeyboardEvent } from "react";
-import { useCallback, useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "../../lib/cn";
 import { Swatch } from "../panel/property-row";
 import { describeCss, swatchFor } from "./class-preview";
@@ -26,31 +33,120 @@ interface ClassFieldProps {
   engine: TailwindEngine;
   onAdd: (name: string) => void;
   onRemove: (name: string) => void;
+  onReplace: (from: string, to: string) => void;
   onToggle: (name: string) => void;
+}
+
+const STEP_BUTTON =
+  "flex size-5 cursor-pointer items-center justify-center rounded-xs text-sm leading-none hover:bg-graphite-soft disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent";
+
+interface ChipViewProps
+  extends Pick<ClassFieldProps, "engine" | "onRemove" | "onToggle"> {
+  chip: Chip;
+  focused: boolean;
+  onStep: (name: string, to: string) => void;
 }
 
 function ChipView({
   chip,
   engine,
+  focused,
   onRemove,
+  onStep,
   onToggle,
-}: { chip: Chip } & Pick<ClassFieldProps, "engine" | "onRemove" | "onToggle">) {
+}: ChipViewProps) {
+  const button = useRef<HTMLButtonElement>(null);
   const css = engine.cssFor(chip.name);
   const swatch = css ? swatchFor(engine, css) : null;
+  const steppable = chip.status === "original" || chip.status === "added";
+  const names = engine.classNames();
+  const up = steppable ? stepClass(chip.name, 1, names) : null;
+  const down = steppable ? stepClass(chip.name, -1, names) : null;
+
+  // A stepped chip is a new chip; keep the keyboard focus on it so ↑ ↓ can repeat.
+  useEffect(() => {
+    if (focused) {
+      button.current?.focus();
+    }
+  }, [focused]);
+
   const toggle = useCallback(() => onToggle(chip.name), [chip.name, onToggle]);
   const remove = useCallback(() => onRemove(chip.name), [chip.name, onRemove]);
+  const stepUp = useCallback(() => {
+    if (up) {
+      onStep(chip.name, up);
+    }
+  }, [chip.name, onStep, up]);
+  const stepDown = useCallback(() => {
+    if (down) {
+      onStep(chip.name, down);
+    }
+  }, [chip.name, down, onStep]);
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === "ArrowUp" && up) {
+        event.preventDefault();
+        onStep(chip.name, up);
+      } else if (event.key === "ArrowDown" && down) {
+        event.preventDefault();
+        onStep(chip.name, down);
+      }
+    },
+    [chip.name, down, onStep, up]
+  );
+
+  const hint =
+    up || down
+      ? `${CHIP_HINT[chip.status]}. ↑ ↓ for the next value`
+      : CHIP_HINT[chip.status];
+
   return (
     <span
       className={cn(
-        "group inline-flex items-center rounded-sm font-mono text-xs",
+        "group relative inline-flex items-center rounded-sm font-mono text-xs",
         CHIP_STYLES[chip.status]
       )}
     >
+      {up || down ? (
+        // Floats above the chip, so showing it never moves the chips around.
+        <span className="absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 pb-1 group-focus-within:flex group-hover:flex">
+          <span className="bg-graphite text-paper flex items-center rounded-sm p-0.5 font-sans shadow-[0_4px_10px_-2px_rgb(29_32_38/0.35)]">
+            <button
+              aria-label={
+                down ? `Change ${chip.name} to ${down}` : "No smaller value"
+              }
+              className={STEP_BUTTON}
+              disabled={!down}
+              onClick={stepDown}
+              tabIndex={-1}
+              title={down ?? undefined}
+              type="button"
+            >
+              −
+            </button>
+            <button
+              aria-label={
+                up ? `Change ${chip.name} to ${up}` : "No larger value"
+              }
+              className={STEP_BUTTON}
+              disabled={!up}
+              onClick={stepUp}
+              tabIndex={-1}
+              title={up ?? undefined}
+              type="button"
+            >
+              +
+            </button>
+          </span>
+        </span>
+      ) : null}
       <button
         aria-pressed={chip.status !== "off"}
         className="flex cursor-pointer items-center gap-1.25 py-0.75 pr-1 pl-1.75"
         onClick={toggle}
-        title={CHIP_HINT[chip.status]}
+        onKeyDown={onKeyDown}
+        ref={button}
+        title={hint}
         type="button"
       >
         {chip.status === "added" ? (
@@ -77,9 +173,18 @@ export function ClassField({
   engine,
   onAdd,
   onRemove,
+  onReplace,
   onToggle,
 }: ClassFieldProps) {
   const [query, setQuery] = useState("");
+  const [focusName, setFocusName] = useState<string | null>(null);
+  const step = useCallback(
+    (from: string, to: string) => {
+      setFocusName(to);
+      onReplace(from, to);
+    },
+    [onReplace]
+  );
   const [active, setActive] = useState(0);
   const listId = useId();
 
@@ -146,8 +251,10 @@ export function ClassField({
           <ChipView
             chip={chip}
             engine={engine}
+            focused={chip.name === focusName}
             key={chip.name}
             onRemove={onRemove}
+            onStep={step}
             onToggle={onToggle}
           />
         ))}

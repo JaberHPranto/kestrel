@@ -5,6 +5,7 @@ import { Kbd } from "../../components/ui/kbd";
 import type { TabItem } from "../../components/ui/segmented-tabs";
 import { SegmentedTabs } from "../../components/ui/segmented-tabs";
 import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
+import { panelTabId } from "../../lib/side-panel";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
 import { TailwindView } from "../editor/tailwind-view";
 import { EmptyState } from "./empty-state";
@@ -29,7 +30,10 @@ const pageHost = (page: string) => {
 
 export function SidePanelApp() {
   const [tab, setTab] = useState<PanelTab>("inspect");
-  const { tabId, state, problem, busy, setEnabled } = useActiveTabInspector();
+  // A panel opened for one tab follows that tab, even while another one is showing.
+  const [pinnedTab] = useState(panelTabId);
+  const { tabId, state, problem, busy, setEnabled } =
+    useActiveTabInspector(pinnedTab);
   const host = state.selection ? pageHost(state.selection.page) : null;
   const start = useCallback(() => setEnabled(true), [setEnabled]);
   const stop = useCallback(() => setEnabled(false), [setEnabled]);
@@ -91,11 +95,11 @@ export function SidePanelApp() {
         <KestrelMark size={22} />
         <span className="text-base font-semibold">{BRAND_NAME}</span>
         {host ? (
-          <span className="text-slate truncate text-xs">{host}</span>
+          <span className="text-slate min-w-0 truncate text-xs">{host}</span>
         ) : null}
         {state.enabled ? (
           <Button
-            className="ml-auto"
+            className="ml-auto shrink-0 whitespace-nowrap"
             disabled={busy}
             onClick={stop}
             size="sm"

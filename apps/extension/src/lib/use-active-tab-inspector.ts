@@ -16,15 +16,23 @@ async function activeTabId(): Promise<number | null> {
   return tab?.id ?? null;
 }
 
-/** Follows the inspector in the current window's active tab and lets an extension page toggle it. */
-export function useActiveTabInspector() {
+/**
+ * Follows the inspector in one tab and lets an extension page toggle it: the tab given, or the
+ * current window's active tab when none is.
+ */
+export function useActiveTabInspector(fixedTabId: number | null = null) {
   const [tabId, setTabId] = useState<number | null>(null);
   const [state, setState] = useState<InspectorState>(OFF);
   const [problem, setProblem] = useState<ActivationProblem>(null);
   const [busy, setBusy] = useState(false);
 
+  const currentTabId = useCallback(
+    () => (fixedTabId === null ? activeTabId() : Promise.resolve(fixedTabId)),
+    [fixedTabId]
+  );
+
   const refresh = useCallback(async () => {
-    const id = await activeTabId();
+    const id = await currentTabId();
     setTabId(id);
     setProblem(null);
     if (id === null) {
@@ -35,14 +43,14 @@ export function useActiveTabInspector() {
     setState(
       await sendMessage("inspector:get-state", undefined, id).catch(() => OFF)
     );
-  }, []);
+  }, [currentTabId]);
 
   useEffect(() => {
     refresh();
     const onActivated = () => refresh();
     const onUpdated = (id: number, info: { status?: string }) => {
       if (info.status === "complete") {
-        activeTabId().then((active) => {
+        currentTabId().then((active) => {
           if (active === id) {
             refresh();
           }
@@ -52,7 +60,7 @@ export function useActiveTabInspector() {
     browser.tabs.onActivated.addListener(onActivated);
     browser.tabs.onUpdated.addListener(onUpdated);
     const stop = onMessage("inspector:state-changed", ({ data, sender }) => {
-      activeTabId().then((active) => {
+      currentTabId().then((active) => {
         if (sender.tab?.id === active) {
           setState(data);
         }
@@ -63,7 +71,7 @@ export function useActiveTabInspector() {
       browser.tabs.onUpdated.removeListener(onUpdated);
       stop();
     };
-  }, [refresh]);
+  }, [currentTabId, refresh]);
 
   const setEnabled = useCallback(
     /** Resolves true when the tab took the change. */

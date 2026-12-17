@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { onMessage, sendMessage } from "../lib/messaging";
+import { openPanelFor } from "../lib/side-panel";
 
 /** Injects the inspector into a tab unless it is already there. Uses the activeTab grant. */
 async function ensureInjected(tabId: number) {
@@ -24,6 +25,8 @@ export default defineBackground(() => {
   browser.sidePanel
     .setPanelBehavior({ openPanelOnActionClick: false })
     .catch(() => undefined);
+  // No panel by default: each tab gets its own when you open it there (see openPanelFor).
+  browser.sidePanel.setOptions({ enabled: false }).catch(() => undefined);
 
   onMessage("inspector:toggle-in-tab", ({ data }) =>
     toggleInTab(data.tabId, data.enabled)
@@ -35,7 +38,7 @@ export default defineBackground(() => {
       return { opened: false };
     }
     // Called without awaiting first, so Chrome still counts it as part of the user's click.
-    return browser.sidePanel.open({ tabId }).then(
+    return openPanelFor(tabId).then(
       () => ({ opened: true }),
       () => ({ opened: false })
     );

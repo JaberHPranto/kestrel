@@ -110,6 +110,22 @@ export function useClassEditor(
     [applied, chips, commit, setOff]
   );
 
+  /** Swaps one class for another in the same place, e.g. gap-3 for gap-4. */
+  const replace = useCallback(
+    (from: string, to: string) => {
+      if (!applied.includes(from) || from === to) {
+        return;
+      }
+      setOff((list) => list.filter((n) => n !== to));
+      commit(
+        applied
+          .map((n) => (n === from ? to : n))
+          .filter((n, i, list) => list.indexOf(n) === i)
+      );
+    },
+    [applied, commit, setOff]
+  );
+
   const reset = useCallback(() => {
     setOff(() => []);
     if (tabId !== null) {
@@ -129,6 +145,7 @@ export function useClassEditor(
     add,
     remove,
     toggle,
+    replace,
     reset,
   };
 }

@@ -181,10 +181,12 @@ export function TailwindView({
           engine={engine}
           onAdd={editor.add}
           onRemove={editor.remove}
+          onReplace={editor.replace}
           onToggle={editor.toggle}
         />
         <p className="text-slate m-0 text-xs">
-          Changes apply to the page as you type. Click a class to switch it off.
+          Changes apply as you type. Click a class to switch it off. To try the
+          next value, hover a class and use − and +, or press ↑ ↓.
         </p>
       </Section>
 

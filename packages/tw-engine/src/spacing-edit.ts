@@ -114,6 +114,15 @@ function emit(kind: SpacingKind, values: SideValues): string[] {
   return out;
 }
 
+/** The class value that sets one side now ("4", "-2", "auto"), or undefined when no class does. */
+export function spacingSideValue(
+  classes: string[],
+  kind: SpacingKind,
+  side: Side
+): string | undefined {
+  return sideValues(kind, classes)[side];
+}
+
 export interface SpacingEdit {
   /** The full class list after the edit. */
   classes: string[];

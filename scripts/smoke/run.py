@@ -85,7 +85,8 @@ async def main() -> None:
 
             panel = await ctx.new_page()
             await panel.set_viewport_size({"width": 400, "height": 900})
-            await panel.goto(f"chrome-extension://{ext_id}/sidepanel.html")
+            tab_id = await sw.evaluate("async (url) => (await chrome.tabs.query({ url: url + '*' }))[0].id", URL)
+            await panel.goto(f"chrome-extension://{ext_id}/sidepanel.html?tabId={tab_id}")
             await page.bring_to_front()
             await page.wait_for_timeout(800)
             await panel.screenshot(path=OUT / "4-panel.png", full_page=True)
@@ -107,11 +108,31 @@ async def main() -> None:
             await page.wait_for_timeout(300)
             bg = await page.evaluate("getComputedStyle(document.querySelectorAll('[data-slot=card]')[1]).backgroundColor")
             check(bg not in ("rgb(255, 255, 255)", ""), f"bg-primary resolves the page token ({bg})")
+            await panel.get_by_role("button", name="Reset").click()
+            await page.wait_for_timeout(300)
+            await panel.get_by_role("button", name="p-6", exact=True).focus()
+            await panel.keyboard.press("ArrowUp")
+            await page.wait_for_timeout(300)
+            await panel.keyboard.press("ArrowUp")
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check("p-8" in sel["description"]["classes"] and "p-6" not in sel["description"]["classes"],
+                  f"↑ twice on p-6 steps to p-8 in place ({' '.join(sel['description']['classes'])})")
+            check(sel["box"]["edges"]["padding"]["top"] == 32, "the stepped class takes effect (32px)")
+            await panel.get_by_role("button", name="Change p-8 to p-7").click()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check("p-7" in sel["description"]["classes"], "the − button steps back to p-7")
+            await panel.get_by_role("button", name="Reset").click()
+            await page.wait_for_timeout(300)
             await panel.get_by_role("button", name="shadow-sm", exact=True).click()
             await page.wait_for_timeout(300)
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check("shadow-sm" not in sel["description"]["classes"], "clicking a class switches it off")
+            await panel.bring_to_front()
+            await panel.get_by_role("button", name="p-6", exact=True).focus()
             await panel.screenshot(path=OUT / "5-tailwind.png", full_page=True)
+            await page.bring_to_front()
             await panel.get_by_role("button", name="Reset").click()
             await page.wait_for_timeout(300)
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
@@ -133,28 +154,38 @@ async def main() -> None:
             await panel.get_by_role("button", name="Reset").click()
             await page.wait_for_timeout(300)
 
-            # Spacing handles: drag the card's top padding handle down 16px (24px -> 40px)
-            handle = await page.evaluate("""() => {
-              const host = document.querySelector('kestrel-hud');
-              const hs = [...host.shadowRoot.querySelectorAll('span.cursor-ns-resize')]
-                .filter((el) => el.className.includes('bg-box-padding'))
-                .map((el) => el.getBoundingClientRect())
-                .sort((a, b) => a.top - b.top);
-              const r = hs[0];
-              return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-            }""")
+            # Spacing handles: drag the card's top padding handle down; 2px of pointer per 1px of padding
+            def handle_js(name):
+                return f"""() => {{
+                  const host = document.querySelector('kestrel-hud');
+                  const r = host.shadowRoot.querySelector('[data-handle="{name}"]').getBoundingClientRect();
+                  return {{ x: r.left + r.width / 2, y: r.top + r.height / 2 }};
+                }}"""
+            handle = await page.evaluate(handle_js("padding-top"))
             await page.screenshot(path=OUT / "6-handles.png")
+
+            # A click with no movement changes nothing
+            await page.mouse.click(handle["x"], handle["y"])
+            await page.wait_for_timeout(200)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check(sel["box"]["edges"]["padding"]["top"] == 24 and sel["description"]["slot"] == "card",
+                  "clicking a handle without dragging changes nothing")
+
             await page.mouse.move(handle["x"], handle["y"])
             await page.mouse.down()
-            await page.mouse.move(handle["x"], handle["y"] + 8, steps=4)
-            await page.mouse.move(handle["x"], handle["y"] + 17, steps=4)
+            await page.mouse.move(handle["x"], handle["y"] + 16, steps=4)
+            await page.mouse.move(handle["x"], handle["y"] + 33, steps=4)
             await page.screenshot(path=OUT / "7-dragging.png")
+            # Release far from the handle, then keep moving: the drag must be over
+            await page.mouse.move(handle["x"] + 200, handle["y"] + 33, steps=4)
             await page.mouse.up()
+            await page.mouse.move(handle["x"] + 200, handle["y"] + 300, steps=6)
             await page.wait_for_timeout(300)
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
-            check(sel["box"]["edges"]["padding"]["top"] == 40, f"dragging the top padding handle sets 40px ({sel['box']['edges']['padding']['top']})")
+            check(sel["box"]["edges"]["padding"]["top"] == 40, f"dragging 33px sets the top padding to 40px ({sel['box']['edges']['padding']['top']})")
             check("pt-10" in sel["description"]["classes"], "the drag wrote pt-10 into the classes")
             check(sel["box"]["edges"]["padding"]["bottom"] == 24, "the other sides are unchanged")
+            check(sel["description"]["slot"] == "card", "releasing away from the handle keeps the selection")
             await panel.get_by_role("button", name="Reset").click()
             await page.wait_for_timeout(300)
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]

@@ -2,7 +2,7 @@ import { measureBetween } from "@kestrel/inspector-core";
 import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
 import { useCallback, useState } from "react";
 import { sendMessage } from "../../lib/messaging";
-import { dragSpacing, snapSpacing } from "../editor/spacing-drag";
+import { dragSpacing, dragStart, snapSpacing } from "../editor/spacing-drag";
 import { SpacingHandles } from "../editor/spacing-handles";
 import type { InspectorController } from "../inspector/controller";
 import { BoxOverlay } from "../inspector/overlay/box-overlay";
@@ -40,7 +40,18 @@ export function HudApp({ controller }: { controller: InspectorController }) {
   const editSpacing = useCallback(
     (kind: SpacingKind, side: Side, px: number, free: boolean) => {
       const el = controller.selectedElement();
-      return el ? dragSpacing(el, kind, side, snapSpacing(px, free)) : null;
+      if (!el) {
+        return null;
+      }
+      const value = snapSpacing(px, free);
+      return { className: dragSpacing(el, kind, side, value), px: value };
+    },
+    [controller]
+  );
+  const startValue = useCallback(
+    (kind: SpacingKind, side: Side, measured: number) => {
+      const el = controller.selectedElement();
+      return el ? dragStart(el, kind, side, measured) : measured;
     },
     [controller]
   );
@@ -81,6 +92,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
           box={selected.box}
           onEdit={editSpacing}
           onSettled={settle}
+          startValue={startValue}
         />
       ) : null}
       {showMeasure ? (
