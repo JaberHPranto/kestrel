@@ -91,6 +91,32 @@ async def main() -> None:
             await panel.screenshot(path=OUT / "4-panel.png", full_page=True)
             check(await panel.get_by_text("shadcn Card").count() > 0, "side panel shows the selected card")
 
+            # Tailwind tab: edit classes live
+            await panel.get_by_role("tab", name="Tailwind").click()
+            field = panel.get_by_role("combobox", name="Add a class")
+            await field.wait_for()
+            check(await panel.get_by_text("shadcn tokens").count() > 0, "Tailwind tab picks up the page's shadcn tokens")
+            await field.fill("p-8")
+            await field.press("Enter")
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check("p-8" in sel["description"]["classes"], "typing p-8 adds the class to the element")
+            check(sel["box"]["edges"]["padding"]["top"] == 32, "the injected CSS makes p-8 take effect (32px)")
+            await field.fill("bg-primary")
+            await field.press("Enter")
+            await page.wait_for_timeout(300)
+            bg = await page.evaluate("getComputedStyle(document.querySelectorAll('[data-slot=card]')[1]).backgroundColor")
+            check(bg not in ("rgb(255, 255, 255)", ""), f"bg-primary resolves the page token ({bg})")
+            await panel.get_by_role("button", name="shadow-sm", exact=True).click()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check("shadow-sm" not in sel["description"]["classes"], "clicking a class switches it off")
+            await panel.screenshot(path=OUT / "5-tailwind.png", full_page=True)
+            await panel.get_by_role("button", name="Reset").click()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check(sel["description"]["classes"] == sel["originalClasses"], "Reset restores the original classes")
+
             await page.keyboard.press("Escape")
             await page.keyboard.press("Escape")
             await page.wait_for_timeout(200)

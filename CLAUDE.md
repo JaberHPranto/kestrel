@@ -17,4 +17,6 @@ Chrome MV3 extension (WXT + React 19 + Tailwind v4) plus pure TypeScript package
 - Colors mean something: ultramarine marks selection and changed values, ruler yellow marks distances, green hatch is padding, orange hatch is margin or gap.
 - Mascot images: use `<Mascot state="…" />`; the state ↔ use mapping is in `docs/brand/README.md`. The mascot is decorative (`alt=""`); text beside it carries the meaning.
 - The product name is `BRAND_NAME` in `src/lib/brand.ts`; don't hard-code it in UI strings.
+- Tailwind work goes through `@kestrel/tw-engine`: `createTailwindEngine` (autocomplete, validation, compile), `suggestClasses` (CSS → Tailwind) and token reading. The content script imports only `@kestrel/tw-engine/tokens` to keep its bundle small.
+- Commit straight to `main`; no feature branches or pull requests.
 - Permissions stay minimal: `activeTab` + `scripting`, content script injected on demand. Don't add host permissions.

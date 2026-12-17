@@ -1,3 +1,4 @@
+import type { TokenProfile } from "@kestrel/tw-engine";
 import { defineExtensionMessaging } from "@webext-core/messaging";
 import type { ElementSnapshot } from "./snapshot";
 
@@ -11,6 +12,10 @@ export interface InspectorState {
  * Direction is noted on each entry.
  */
 interface ProtocolMap {
+  /** panel → content: set the selection's classes, with the CSS that makes new ones work. */
+  "editor:apply": (data: { classes: string[]; css: string }) => InspectorState;
+  /** panel → content: put the selection's original classes back. */
+  "editor:reset": () => InspectorState;
   /** any → content: current state. */
   "inspector:get-state": () => InspectorState;
   /** any → content: is the inspector injected in this tab? */
@@ -26,6 +31,8 @@ interface ProtocolMap {
   }) => InspectorState;
   /** content → background: open the side panel for the sender's tab. */
   "panel:open": () => { opened: boolean };
+  /** panel → content: the shadcn tokens the page defines, with their values. */
+  "tokens:read": () => TokenProfile;
 }
 
 export const { sendMessage, onMessage } =

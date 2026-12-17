@@ -6,6 +6,7 @@ import type { TabItem } from "../../components/ui/segmented-tabs";
 import { SegmentedTabs } from "../../components/ui/segmented-tabs";
 import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
+import { TailwindView } from "../editor/tailwind-view";
 import { EmptyState } from "./empty-state";
 import { InspectView } from "./inspect-view";
 
@@ -28,7 +29,7 @@ const pageHost = (page: string) => {
 
 export function SidePanelApp() {
   const [tab, setTab] = useState<PanelTab>("inspect");
-  const { state, problem, busy, setEnabled } = useActiveTabInspector();
+  const { tabId, state, problem, busy, setEnabled } = useActiveTabInspector();
   const host = state.selection ? pageHost(state.selection.page) : null;
   const start = useCallback(() => setEnabled(true), [setEnabled]);
   const stop = useCallback(() => setEnabled(false), [setEnabled]);
@@ -114,10 +115,17 @@ export function SidePanelApp() {
       </div>
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {tab === "inspect" ? inspectBody() : null}
-        {tab === "tailwind" ? (
-          <EmptyState mascot="coding" title="Tailwind editing is next">
-            You'll edit an element's classes here with autocomplete for your own
-            tokens. For now, Inspect lists them.
+        {tab === "tailwind" && state.selection ? (
+          <TailwindView snapshot={state.selection} tabId={tabId} />
+        ) : null}
+        {tab === "tailwind" && !state.selection ? (
+          <EmptyState
+            mascot="coding"
+            title="Select an element to edit its classes"
+          >
+            {state.enabled
+              ? "Click an element on the page. Its classes show up here, ready to edit."
+              : "Start the inspector, then click an element on the page."}
           </EmptyState>
         ) : null}
         {tab === "assets" ? (

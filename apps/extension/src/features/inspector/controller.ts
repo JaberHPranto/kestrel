@@ -25,6 +25,8 @@ export interface InspectorController {
   destroy: () => void;
   isEnabled: () => boolean;
   select: (el: Element | null) => void;
+  /** The selected element itself, while it is still on the page. */
+  selectedElement: () => Element | null;
   selection: () => ElementSnapshot | null;
   setEnabled: (enabled: boolean) => void;
 }
@@ -189,6 +191,11 @@ export function createInspectorController(
     selection() {
       const { selected } = store.getState();
       return selected?.el.isConnected ? buildSnapshot(selected.el) : null;
+    },
+
+    selectedElement() {
+      const { selected } = store.getState();
+      return selected?.el.isConnected ? selected.el : null;
     },
 
     select(el) {

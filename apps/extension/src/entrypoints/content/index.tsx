@@ -1,10 +1,12 @@
 import "../../styles/content.css";
+import { readTokenProfile } from "@kestrel/tw-engine/tokens";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 import type { ShadowRootContentScriptUi } from "wxt/utils/content-script-ui/shadow-root";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { applyClasses, resetClasses } from "../../features/editor/page-editor";
 import { HudApp } from "../../features/hud/hud-app";
 import { createInspectorController } from "../../features/inspector/controller";
 import { onMessage } from "../../lib/messaging";
@@ -86,6 +88,27 @@ export default defineContentScript({
     });
 
     onMessage("inspector:ping", () => true);
+    onMessage("editor:apply", ({ data }) => {
+      const el = controller.selectedElement();
+      if (el) {
+        applyClasses(el, data.classes, data.css);
+        // Re-measure: new classes can change the size, and the panel needs the new snapshot.
+        controller.select(el);
+      }
+      return state();
+    });
+    onMessage("editor:reset", () => {
+      const el = controller.selectedElement();
+      if (el) {
+        resetClasses(el);
+        controller.select(el);
+      }
+      return state();
+    });
+    onMessage("tokens:read", () => {
+      const root = window.getComputedStyle(document.documentElement);
+      return readTokenProfile((name) => root.getPropertyValue(name));
+    });
     onMessage("inspector:get-state", state);
     onMessage("inspector:set-enabled", ({ data }) => {
       controller.setEnabled(data.enabled ?? !controller.isEnabled());

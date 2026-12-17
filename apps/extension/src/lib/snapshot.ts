@@ -1,4 +1,5 @@
 import type { BoxModel, ElementDescription } from "@kestrel/inspector-core";
+import type { ComputedInput } from "@kestrel/tw-engine";
 
 /** Computed values the panel shows for the selected element. */
 export interface StyleSummary {
@@ -19,7 +20,13 @@ export interface ElementSnapshot {
   box: BoxModel;
   capturedAt: number;
   description: ElementDescription;
+  /** Class list as the page shipped it, before any edit made in Kestrel. */
+  originalClasses: string[];
   /** Page location, without query or hash. */
   page: string;
+  /** Root font size in px, for converting rem-based Tailwind scales. */
+  rootFontSize: number;
   styles: StyleSummary;
+  /** Computed values in the shape the CSS → Tailwind mapping reads. */
+  tailwindInput: ComputedInput;
 }
