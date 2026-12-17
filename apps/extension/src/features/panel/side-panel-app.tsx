@@ -132,7 +132,11 @@ export function SidePanelApp() {
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {tab === "inspect" ? inspectBody() : null}
         {tab === "tailwind" && state.selection ? (
-          <TailwindView snapshot={state.selection} tabId={tabId} />
+          <TailwindView
+            canUndo={state.canUndo}
+            snapshot={state.selection}
+            tabId={tabId}
+          />
         ) : null}
         {tab === "tailwind" && !state.selection ? (
           <EmptyState

@@ -56,8 +56,16 @@ export interface InspectorController {
  * Wires page events to the inspector store. The HUD's shadow host is passed in so events
  * on Kestrel's own toolbar are left alone.
  */
+export interface ControllerHooks {
+  /** Whether there's an edit to undo. */
+  canUndo: () => boolean;
+  /** Undoes the latest edit (Ctrl+Z or ⌘Z on the page). */
+  onUndo: () => void;
+}
+
 export function createInspectorController(
-  getHost: () => Element | null
+  getHost: () => Element | null,
+  hooks: ControllerHooks
 ): InspectorController {
   const store = useInspectorStore;
   let frame = 0;
@@ -173,7 +181,14 @@ export function createInspectorController(
       return;
     }
     const plainKey = !(event.ctrlKey || event.metaKey || event.altKey);
-    if (event.key === "Alt") {
+    const undoKey =
+      (event.ctrlKey || event.metaKey) &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "z";
+    if (undoKey) {
+      claim(event);
+      hooks.onUndo();
+    } else if (event.key === "Alt") {
       store.setState({ measuring: true });
     } else if (event.key === "Escape") {
       onEscape(event);
@@ -219,6 +234,7 @@ export function createInspectorController(
 
     state: () => ({
       enabled: store.getState().enabled,
+      canUndo: hooks.canUndo(),
       page: currentPage(),
       selection: controller.selection(),
     }),

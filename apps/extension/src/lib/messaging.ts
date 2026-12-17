@@ -3,6 +3,8 @@ import { defineExtensionMessaging } from "@webext-core/messaging";
 import type { ElementSnapshot } from "./snapshot";
 
 export interface InspectorState {
+  /** Whether there's a class edit on this page to undo. */
+  canUndo: boolean;
   enabled: boolean;
   /** The tab's page as notes are keyed (no query or hash), or null before Kestrel is injected. */
   page: string | null;
@@ -18,6 +20,8 @@ interface ProtocolMap {
   "editor:apply": (data: { classes: string[]; css: string }) => InspectorState;
   /** panel → content: put the selection's original classes back. */
   "editor:reset": () => InspectorState;
+  /** panel → content: undo the latest class edit on the page and select its element. */
+  "editor:undo": () => InspectorState;
   /** any → content: current state. */
   "inspector:get-state": () => InspectorState;
   /** any → content: is the inspector injected in this tab? */

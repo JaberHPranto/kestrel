@@ -123,6 +123,11 @@ async def main() -> None:
             await page.wait_for_timeout(300)
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check("p-7" in sel["description"]["classes"], "the − button steps back to p-7")
+            await panel.get_by_role("button", name="Undo").click()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check("p-8" in sel["description"]["classes"] and "p-7" not in sel["description"]["classes"],
+                  "the panel's Undo takes back the latest edit (p-7 → p-8)")
             await panel.get_by_role("button", name="Reset").click()
             await page.wait_for_timeout(300)
             await panel.get_by_role("button", name="shadow-sm", exact=True).click()
@@ -186,10 +191,11 @@ async def main() -> None:
             check("pt-10" in sel["description"]["classes"], "the drag wrote pt-10 into the classes")
             check(sel["box"]["edges"]["padding"]["bottom"] == 24, "the other sides are unchanged")
             check(sel["description"]["slot"] == "card", "releasing away from the handle keeps the selection")
-            await panel.get_by_role("button", name="Reset").click()
+            await page.keyboard.press("Control+z")
             await page.wait_for_timeout(300)
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
-            check(sel["box"]["edges"]["padding"]["top"] == 24, "Reset undoes the drag")
+            check(sel["box"]["edges"]["padding"]["top"] == 24 and "pt-10" not in sel["description"]["classes"],
+                  "Ctrl+Z undoes the whole drag in one step")
 
             # Notes: N for note mode, click an element, type, Enter
             pins_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelectorAll('[data-note-pin]').length"

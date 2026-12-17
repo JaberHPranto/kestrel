@@ -6,7 +6,12 @@ import { browser } from "wxt/browser";
 import type { ShadowRootContentScriptUi } from "wxt/utils/content-script-ui/shadow-root";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
-import { applyClasses, resetClasses } from "../../features/editor/page-editor";
+import {
+  applyClasses,
+  canUndo,
+  resetClasses,
+  undo,
+} from "../../features/editor/page-editor";
 import { HudApp } from "../../features/hud/hud-app";
 import { keepOnTop } from "../../features/hud/top-layer";
 import { createInspectorController } from "../../features/inspector/controller";
@@ -59,7 +64,17 @@ export default defineContentScript({
     injectDocumentStyles();
 
     let ui: ShadowRootContentScriptUi<Root> | null = null;
-    const controller = createInspectorController(() => ui?.shadowHost ?? null);
+    const undoLatest = () => {
+      const el = undo();
+      if (el) {
+        trackChange(el);
+        controller.select(el);
+      }
+    };
+    const controller = createInspectorController(() => ui?.shadowHost ?? null, {
+      canUndo,
+      onUndo: undoLatest,
+    });
 
     let stopKeepingOnTop: () => void = () => undefined;
     ui = await createShadowRootUi(ctx, {
@@ -110,6 +125,10 @@ export default defineContentScript({
       return readTokenProfile((name) => root.getPropertyValue(name));
     });
     onMessage("inspector:get-state", state);
+    onMessage("editor:undo", () => {
+      undoLatest();
+      return state();
+    });
     onMessage("notes:start", () => {
       controller.setEnabled(true);
       controller.setTool("note");

@@ -70,6 +70,8 @@ interface Session {
 
 interface SpacingHandlesProps {
   box: BoxModel;
+  /** Called once when a drag gets past the dead zone, before its first change. */
+  onBegin: () => void;
   /** Applies a value to the page; returns the class that now controls that side. */
   onEdit: (
     kind: SpacingKind,
@@ -136,6 +138,7 @@ function Handle({ box, kind, side, onDown, onMove, onEnd }: HandleProps) {
  */
 export function SpacingHandles({
   box,
+  onBegin,
   onEdit,
   onSettled,
   startValue,
@@ -179,6 +182,7 @@ export function SpacingHandles({
           return;
         }
         current.moved = true;
+        onBegin();
         useInspectorStore.setState({ dragging: true, hovered: null });
       }
       const speed = event.shiftKey ? SPEED_FINE : SPEED;
@@ -197,7 +201,7 @@ export function SpacingHandles({
       });
       onSettled();
     },
-    [onEdit, onSettled]
+    [onBegin, onEdit, onSettled]
   );
 
   const onEnd = useCallback((event: PointerEvent) => {

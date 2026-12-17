@@ -5,7 +5,16 @@ import {
   spacingSideValue,
 } from "@kestrel/tw-engine/spacing-edit";
 import { trackChange } from "../notes/track-changes";
-import { applyDraggedClasses, currentClassesOf } from "./page-editor";
+import {
+  applyDraggedClasses,
+  checkpoint,
+  currentClassesOf,
+} from "./page-editor";
+
+/** A whole drag is one undo step: remember the element as it was when the drag began. */
+export function beginDrag(el: Element) {
+  checkpoint(el);
+}
 
 /** Tailwind's spacing unit on this page: 0.25rem, so a quarter of the root font size. */
 export function spacingBase(): number {

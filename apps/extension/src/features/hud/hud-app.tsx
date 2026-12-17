@@ -4,7 +4,12 @@ import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
 import { useCallback, useState } from "react";
 import { sendMessage } from "../../lib/messaging";
 import { currentPage, useNotes } from "../../lib/notes-store";
-import { dragSpacing, dragStart, snapSpacing } from "../editor/spacing-drag";
+import {
+  beginDrag,
+  dragSpacing,
+  dragStart,
+  snapSpacing,
+} from "../editor/spacing-drag";
 import { SpacingHandles } from "../editor/spacing-handles";
 import type { InspectorController } from "../inspector/controller";
 import { BoxOverlay } from "../inspector/overlay/box-overlay";
@@ -103,6 +108,12 @@ export function HudApp({ controller }: { controller: InspectorController }) {
     },
     [controller]
   );
+  const begin = useCallback(() => {
+    const el = controller.selectedElement();
+    if (el) {
+      beginDrag(el);
+    }
+  }, [controller]);
   const settle = useCallback(() => {
     const el = controller.selectedElement();
     if (el) {
@@ -138,6 +149,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
       {selected && !measuring && showSpacing && tool === "inspect" ? (
         <SpacingHandles
           box={selected.box}
+          onBegin={begin}
           onEdit={editSpacing}
           onSettled={settle}
           startValue={startValue}

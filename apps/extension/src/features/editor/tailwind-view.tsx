@@ -107,12 +107,19 @@ function SuggestionChip({
 }
 
 export function TailwindView({
+  canUndo,
   snapshot,
   tabId,
 }: {
+  canUndo: boolean;
   snapshot: ElementSnapshot;
   tabId: number | null;
 }) {
+  const undo = useCallback(() => {
+    if (tabId !== null) {
+      sendMessage("editor:undo", undefined, tabId).catch(() => undefined);
+    }
+  }, [tabId]);
   const stored = useStoredTheme(snapshot.page);
   const { engine, failed } = usePageEngine(
     tabId,
@@ -242,6 +249,15 @@ export function TailwindView({
           >
             <CopyIcon />
             {diff.copied ? "Copied" : "Copy diff"}
+          </Button>
+          <Button
+            disabled={!canUndo}
+            onClick={undo}
+            size="sm"
+            title="Undo the latest edit on this page (Ctrl+Z on the page)"
+            variant="ghost"
+          >
+            Undo
           </Button>
           <Button
             disabled={!editor.changed}
