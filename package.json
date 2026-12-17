@@ -1,0 +1,25 @@
+{
+  "name": "kestral",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --filter @kestral/extension build",
+    "check": "biome check .",
+    "dev": "pnpm --filter @kestral/extension dev",
+    "fix": "biome check --write .",
+    "prepare": "lefthook install",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "zip": "pnpm --filter @kestral/extension zip"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "lefthook": "^2.3.3",
+    "typescript": "^7.0.2",
+    "ultracite": "^8.3.2"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  }
+}

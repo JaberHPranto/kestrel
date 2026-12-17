@@ -1,0 +1,18 @@
+<svg
+  aria-label="Kestral"
+  height="64"
+  role="img"
+  viewBox="0 0 64 64"
+  width="64"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <rect fill="#1D2026" height="64" rx="14" width="64" />
+  <path
+    d="M10 38 Q21 25 32 33 Q43 25 54 38"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="7"
+  />
+</svg>

@@ -1,3 +1,90 @@
+<p align="center">
+  <img src="docs/brand/logo-lockup.png" alt="Kestral" width="480">
+</p>
+
 # Kestral
 
-A Chrome extension for inspecting CSS, editing it in Tailwind, and handing the change to your coding agent.
+A Chrome extension for frontend work in Tailwind and shadcn: inspect any element, edit it in Tailwind,
+and hand the change to your coding agent.
+
+**Status:** Phase 0 (foundation). The on-page inspector works: hover and click to select, box-model
+overlay, Alt to measure distances, arrow keys to walk the DOM, and a side panel with the selected
+element's box model, classes, layout and type. Tailwind editing, yoink, notes for agents and AI come
+in later phases (see [Roadmap](#roadmap)).
+
+## Try it
+
+```bash
+pnpm install
+pnpm build                 # production build → apps/extension/.output/chrome-mv3
+```
+
+Load it in Chrome: `chrome://extensions` → turn on Developer mode → **Load unpacked** → pick
+`apps/extension/.output/chrome-mv3`.
+
+For development with hot reload, run `pnpm dev`. WXT opens a browser with the extension loaded. On
+Linux, point it at your Chrome with a `web-ext.config.ts` (git-ignored) in `apps/extension`:
+
+```ts
+import { defineWebExtConfig } from "wxt";
+export default defineWebExtConfig({
+  binaries: { chrome: "/usr/bin/google-chrome" },
+});
+```
+
+### Using it
+
+| Action                         | How                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> |
+| Select an element              | Click it (the page doesn't receive the click)                                          |
+| Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                               |
+| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                            |
+| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                         |
+| Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup             |
+
+Kestral only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
+
+## Repo layout
+
+```
+apps/extension/            WXT + React 19 + Tailwind v4
+  src/entrypoints/         background, content (on-page HUD), sidepanel, popup
+  src/features/            inspector · hud · panel · popup — one folder per domain
+  src/components/          mark, mascot, ui primitives
+  src/lib/                 messaging protocol, snapshot types, brand constants
+  src/styles/              theme.css (design tokens, all px), content.css, extension-page.css
+packages/inspector-core/   box model, element description, distances — pure, unit-tested
+packages/tw-engine/        CSS ↔ Tailwind mapping (spacing scale so far) — pure, unit-tested
+scripts/smoke/             browser smoke test (Playwright + Chrome for Testing)
+docs/                      brand assets, mascot guide, decisions
+```
+
+## Checks
+
+```bash
+pnpm typecheck   # TypeScript 7, every package
+pnpm test        # Vitest
+pnpm check       # Biome with the Ultracite preset (pnpm fix to apply fixes)
+```
+
+Lefthook runs Biome on staged files before each commit.
+
+The smoke test drives the real extension in Chrome for Testing:
+
+```bash
+KESTRAL_E2E=1 pnpm build
+CHROME=/path/to/chrome-for-testing python3 scripts/smoke/run.py
+```
+
+## Roadmap
+
+| Phase                          | Scope                                                                                                   | Gate                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 0 · Foundation                 | Monorepo, messaging, HUD and side panel shells, hover overlay, inspector-core                           | Overlay is accurate on your localhost app and three public sites                    |
+| 1 · Inspect and Tailwind (MVP) | Class editor with live compile, CSS → Tailwind reverse mapping, project token profiles, spacing handles | For one week you open Kestral before DevTools                                       |
+| 2 · Agent loop                 | Annotate mode, annotation schema, `kestral-bridge` MCP server, source file plugin                       | A note goes from the browser to Claude Code and back to resolved with no copy-paste |
+| 3 · Yoink and analyze          | Typography, eyedropper, palette and token export, component → TSX, SVGs, screenshots, library           | A yoinked component pastes into your app and renders with your tokens               |
+| 4 · AI assistant               | Bring your own key; misalignment explainer, design critique, plain English → class diff                 |                                                                                     |
+
+The full spec lives in the project spec doc; decisions are logged in [docs/decisions.md](docs/decisions.md).
