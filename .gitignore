@@ -9,3 +9,4 @@ coverage/
 .env.*
 !.env.example
 web-ext.config.ts
+scripts/smoke/out/

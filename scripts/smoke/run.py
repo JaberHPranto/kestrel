@@ -1,0 +1,104 @@
+"""
+Browser smoke test for the on-page inspector.
+
+Loads the built extension into Chrome, opens a shadcn-style sample page, then hovers, selects,
+measures with Alt, walks to the parent with the arrow key and turns the inspector off.
+Screenshots of each step land in scripts/smoke/out/ so you can eyeball the overlay.
+
+    KESTRAL_E2E=1 pnpm build          # keeps host access so the test can inject the script
+    pip install playwright
+    CHROME=/path/to/chrome-for-testing python3 scripts/smoke/run.py
+
+Branded Google Chrome ignores --load-extension; use Chrome for Testing or Chromium.
+"""
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parent
+EXT = ROOT.parents[1] / "apps/extension/.output/chrome-mv3"
+OUT = ROOT / "out"
+PORT = int(os.environ.get("PORT", "8765"))
+URL = f"http://localhost:{PORT}/page.html"
+
+ENABLE = """async (url) => {
+  const [tab] = await chrome.tabs.query({ url: url + '*' });
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['/content-scripts/content.js'] });
+  return chrome.tabs.sendMessage(tab.id, { id: 1, type: 'inspector:set-enabled', data: { enabled: true }, timestamp: Date.now() });
+}"""
+STATE = """async (url) => {
+  const [tab] = await chrome.tabs.query({ url: url + '*' });
+  return chrome.tabs.sendMessage(tab.id, { id: 2, type: 'inspector:get-state', data: undefined, timestamp: Date.now() });
+}"""
+
+
+def check(condition: bool, message: str) -> None:
+    print(("ok   " if condition else "FAIL ") + message)
+    if not condition:
+        sys.exit(1)
+
+
+async def main() -> None:
+    OUT.mkdir(exist_ok=True)
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        async with async_playwright() as p:
+            ctx = await p.chromium.launch_persistent_context(
+                str(OUT / "profile"), executable_path=os.environ.get("CHROME"), headless=False,
+                args=["--headless=new", f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
+                viewport={"width": 1280, "height": 760})
+            sw = ctx.service_workers[0] if ctx.service_workers else await ctx.wait_for_event("serviceworker")
+            ext_id = sw.url.split("/")[2]
+            page = await ctx.new_page()
+            await page.goto(URL)
+
+            res = (await sw.evaluate(ENABLE, URL))["res"]
+            check(res["enabled"] is True, "inspector turns on")
+
+            await page.mouse.move(640, 300)
+            await page.wait_for_timeout(200)
+            await page.screenshot(path=OUT / "1-hover.png")
+
+            await page.mouse.click(640, 300)
+            await page.wait_for_timeout(200)
+            await page.keyboard.press("ArrowUp")
+            await page.wait_for_timeout(200)
+            state = (await sw.evaluate(STATE, URL))["res"]
+            sel = state["selection"]
+            check(sel is not None and sel["description"]["slot"] == "card", "arrow up selects the parent card")
+            check(sel["box"]["edges"]["padding"]["top"] == 24, "card padding reads 24px")
+            check(round(sel["box"]["border"]["width"]) == 320, "card width reads 320px")
+            await page.screenshot(path=OUT / "2-selected.png")
+
+            await page.keyboard.down("Alt")
+            await page.mouse.move(640, 200)
+            await page.wait_for_timeout(250)
+            await page.screenshot(path=OUT / "3-measure.png")
+            await page.keyboard.up("Alt")
+
+            panel = await ctx.new_page()
+            await panel.set_viewport_size({"width": 400, "height": 900})
+            await panel.goto(f"chrome-extension://{ext_id}/sidepanel.html")
+            await page.bring_to_front()
+            await page.wait_for_timeout(800)
+            await panel.screenshot(path=OUT / "4-panel.png", full_page=True)
+            check(await panel.get_by_text("shadcn Card").count() > 0, "side panel shows the selected card")
+
+            await page.keyboard.press("Escape")
+            await page.keyboard.press("Escape")
+            await page.wait_for_timeout(200)
+            check((await sw.evaluate(STATE, URL))["res"]["enabled"] is False, "Esc twice turns it off")
+            await ctx.close()
+    finally:
+        server.terminate()
+    print(json.dumps({"screenshots": str(OUT)}))
+
+
+asyncio.run(main())

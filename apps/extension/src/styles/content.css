@@ -1,0 +1,42 @@
+/* Entry stylesheet for the on-page HUD, rendered inside a shadow root. */
+@import "./theme.css";
+
+/*
+ * Tailwind v4 registers its internal variables with @property, which browsers ignore inside
+ * shadow roots. Give them their initial values here so borders, shadows and transforms work.
+ */
+@layer base {
+  :host,
+  *,
+  ::before,
+  ::after {
+    --tw-border-style: solid;
+    --tw-outline-style: solid;
+    --tw-shadow: 0 0 #0000;
+    --tw-shadow-color: initial;
+    --tw-shadow-alpha: 100%;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-inset-shadow-color: initial;
+    --tw-inset-shadow-alpha: 100%;
+    --tw-ring-color: initial;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-inset-ring-color: initial;
+    --tw-inset-ring-shadow: 0 0 #0000;
+    --tw-ring-inset: initial;
+    --tw-ring-offset-width: 0px;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-translate-z: 0;
+  }
+
+  :host {
+    @apply font-sans text-sm text-graphite;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ruler;
+  }
+}

@@ -1,0 +1,101 @@
+import "../../styles/content.css";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { browser } from "wxt/browser";
+import type { ShadowRootContentScriptUi } from "wxt/utils/content-script-ui/shadow-root";
+import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
+import { defineContentScript } from "wxt/utils/define-content-script";
+import { HudApp } from "../../features/hud/hud-app";
+import { createInspectorController } from "../../features/inspector/controller";
+import { onMessage } from "../../lib/messaging";
+
+declare global {
+  interface Window {
+    __kestralInjected?: boolean;
+  }
+}
+
+/** Fonts must be declared on the page itself: @font-face inside a shadow root is ignored. */
+function injectDocumentStyles() {
+  type FontFile =
+    | "instrument-sans-latin-400-normal.woff2"
+    | "instrument-sans-latin-500-normal.woff2"
+    | "instrument-sans-latin-600-normal.woff2"
+    | "geist-mono-latin-400-normal.woff2"
+    | "geist-mono-latin-500-normal.woff2";
+  const font = (file: FontFile) => browser.runtime.getURL(`/fonts/${file}`);
+  const face = (family: string, weight: number, file: FontFile) =>
+    `@font-face{font-family:"${family}";font-weight:${weight};font-style:normal;font-display:swap;src:url("${font(file)}") format("woff2")}`;
+  const style = document.createElement("style");
+  style.dataset.kestral = "";
+  style.textContent = [
+    face("Kestral Sans", 400, "instrument-sans-latin-400-normal.woff2"),
+    face("Kestral Sans", 500, "instrument-sans-latin-500-normal.woff2"),
+    face("Kestral Sans", 600, "instrument-sans-latin-600-normal.woff2"),
+    face("Kestral Mono", 400, "geist-mono-latin-400-normal.woff2"),
+    face("Kestral Mono", 500, "geist-mono-latin-500-normal.woff2"),
+    // While inspecting, the page shows a crosshair everywhere.
+    "html.kestral-inspecting, html.kestral-inspecting * { cursor: crosshair !important; }",
+  ].join("\n");
+  document.head.append(style);
+}
+
+export default defineContentScript({
+  matches: ["<all_urls>"],
+  // Injected on demand by the background worker, so it never runs on a tab you didn't start it on.
+  registration: "runtime",
+  cssInjectionMode: "ui",
+
+  async main(ctx) {
+    if (window.__kestralInjected) {
+      return;
+    }
+    window.__kestralInjected = true;
+    injectDocumentStyles();
+
+    let ui: ShadowRootContentScriptUi<Root> | null = null;
+    const controller = createInspectorController(() => ui?.shadowHost ?? null);
+
+    ui = await createShadowRootUi(ctx, {
+      name: "kestral-hud",
+      position: "inline",
+      anchor: "html",
+      append: "last",
+      isolateEvents: ["keydown", "keyup", "keypress"],
+      onMount(container, _shadow, host) {
+        // The host covers the viewport but lets the pointer through; only the toolbar takes clicks.
+        Object.assign(host.style, {
+          position: "fixed",
+          inset: "0",
+          zIndex: "2147483647",
+          pointerEvents: "none",
+        });
+        const root = createRoot(container);
+        root.render(<HudApp controller={controller} />);
+        return root;
+      },
+      onRemove(root) {
+        root?.unmount();
+      },
+    });
+    ui.mount();
+
+    const state = () => ({
+      enabled: controller.isEnabled(),
+      selection: controller.selection(),
+    });
+
+    onMessage("inspector:ping", () => true);
+    onMessage("inspector:get-state", state);
+    onMessage("inspector:set-enabled", ({ data }) => {
+      controller.setEnabled(data.enabled ?? !controller.isEnabled());
+      return state();
+    });
+
+    ctx.onInvalidated(() => {
+      controller.destroy();
+      ui?.remove();
+      window.__kestralInjected = false;
+    });
+  },
+});

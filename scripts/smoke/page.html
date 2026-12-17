@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Acme pricing</title>
+    <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      color: #18181b;
+      background: #fafafa;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      padding: 0 128px;
+      background: #fff;
+      border-bottom: 1px solid #e4e4e7;
+    }
+    h2 {
+      margin: 72px 0 0;
+      font-size: 40px;
+      line-height: 48px;
+      text-align: center;
+    }
+    p.lead {
+      margin: 12px 0 0;
+      color: #52525b;
+      text-align: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 320px);
+      gap: 32px;
+      justify-content: center;
+      margin-top: 48px;
+    }
+    [data-slot="card"] {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 300px;
+      padding: 24px;
+      background: #fff;
+      border: 1px solid #e4e4e7;
+      border-radius: 12px;
+    }
+    [data-slot="button"] {
+      height: 40px;
+      margin-top: auto;
+      font-weight: 500;
+      color: #fff;
+      background: #18181b;
+      border: 0;
+      border-radius: 8px;
+    }
+    </style>
+  </head>
+  <body>
+    <nav><b>Acme</b><a href="#">Docs</a></nav>
+    <h2>Simple pricing</h2>
+    <p class="lead">One plan for each stage of your team.</p>
+    <div class="grid">
+      <div class="rounded-xl border p-6" data-slot="card">
+        <span>Free</span><strong>$0</strong
+        ><button data-slot="button">Start free</button>
+      </div>
+      <div class="rounded-xl border p-6 shadow-sm" data-slot="card">
+        <span>Pro</span><strong>$29</strong
+        ><button class="h-10 rounded-md" data-slot="button">Get started</button>
+      </div>
+      <div class="rounded-xl border p-6" data-slot="card">
+        <span>Team</span><strong>$79</strong
+        ><button data-slot="button">Contact sales</button>
+      </div>
+    </div>
+  </body>
+</html>

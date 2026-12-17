@@ -1,0 +1,73 @@
+/*
+ * Kestral design tokens. Every size is in px, not rem: the on-page HUD renders inside the
+ * host page, whose root font size we don't control, and the panel should match it exactly.
+ */
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    "Kestral Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "Kestral Mono", "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --spacing: 4px;
+
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 22px;
+  --text-xl: 20px;
+  --text-xl--line-height: 26px;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  /* Ink and surfaces */
+  --color-graphite: #1d2026;
+  --color-graphite-soft: #2b2f37;
+  --color-slate: #5d6673;
+  --color-slate-soft: #8a919c;
+  --color-mist: #f1f2f4;
+  --color-hairline: #e3e5e9;
+  --color-hairline-soft: #eef0f2;
+  --color-paper: #ffffff;
+
+  /* Signal colors: ultramarine marks selection and changes; ruler yellow marks distance. */
+  --color-ultramarine: #2f5bff;
+  --color-ultramarine-ink: #1e3fcc;
+  --color-ultramarine-tint: #eaf0ff;
+  --color-ruler: #ffd43b;
+  --color-ruler-tint: #fffbea;
+
+  /* Box-model overlay */
+  --color-box-padding: #22a05a;
+  --color-box-margin: #ea781e;
+  --color-success: #22a05a;
+  --color-danger: #d92d20;
+}
+
+@utility hatch-padding {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(34 160 90 / 0.38) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+@utility hatch-margin {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(234 120 30 / 0.45) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}

@@ -1,0 +1,141 @@
+import { useCallback, useState } from "react";
+import { KestralMark } from "../../components/kestral-mark";
+import { Button } from "../../components/ui/button";
+import { Kbd } from "../../components/ui/kbd";
+import type { TabItem } from "../../components/ui/segmented-tabs";
+import { SegmentedTabs } from "../../components/ui/segmented-tabs";
+import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
+import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
+import { EmptyState } from "./empty-state";
+import { InspectView } from "./inspect-view";
+
+type PanelTab = "inspect" | "tailwind" | "assets" | "notes";
+
+const TABS: readonly TabItem<PanelTab>[] = [
+  { value: "inspect", label: "Inspect" },
+  { value: "tailwind", label: "Tailwind" },
+  { value: "assets", label: "Assets" },
+  { value: "notes", label: "Notes" },
+];
+
+const pageHost = (page: string) => {
+  try {
+    return new URL(page).host;
+  } catch {
+    return null;
+  }
+};
+
+export function SidePanelApp() {
+  const [tab, setTab] = useState<PanelTab>("inspect");
+  const { state, problem, busy, setEnabled } = useActiveTabInspector();
+  const host = state.selection ? pageHost(state.selection.page) : null;
+  const start = useCallback(() => setEnabled(true), [setEnabled]);
+  const stop = useCallback(() => setEnabled(false), [setEnabled]);
+
+  const startButton = (
+    <Button disabled={busy} onClick={start} variant="primary">
+      Start inspecting
+      <Kbd keys={TOGGLE_SHORTCUT} tone="dark" />
+    </Button>
+  );
+
+  const inspectBody = () => {
+    if (problem === "restricted-page") {
+      return (
+        <EmptyState mascot="error" title="Chrome blocks extensions here">
+          Browser pages and the Chrome Web Store can't be inspected. Switch to
+          another tab.
+        </EmptyState>
+      );
+    }
+    if (problem === "needs-gesture") {
+      return (
+        <EmptyState
+          action={startButton}
+          mascot="help"
+          title="Start from the toolbar once"
+        >
+          Chrome lets {BRAND_NAME} into a tab after you click its toolbar button
+          or press the shortcut there. After that, this button works too.
+        </EmptyState>
+      );
+    }
+    if (!state.enabled) {
+      return (
+        <EmptyState
+          action={startButton}
+          mascot="hovering"
+          title="Inspect this page"
+        >
+          Point at anything to see its box model, classes and type. Click to
+          select it.
+        </EmptyState>
+      );
+    }
+    if (!state.selection) {
+      return (
+        <EmptyState mascot="inspecting" title="Click an element on the page">
+          Its details show up here. Hold Alt to measure the distance to another
+          element.
+        </EmptyState>
+      );
+    }
+    return <InspectView snapshot={state.selection} />;
+  };
+
+  return (
+    <div className="flex h-screen flex-col shadow-[inset_1px_0_0_var(--color-hairline)]">
+      <header className="flex h-12 shrink-0 items-center gap-2.5 pr-3 pl-4">
+        <KestralMark size={22} />
+        <span className="text-base font-semibold">{BRAND_NAME}</span>
+        {host ? (
+          <span className="text-slate truncate text-xs">{host}</span>
+        ) : null}
+        {state.enabled ? (
+          <Button
+            className="ml-auto"
+            disabled={busy}
+            onClick={stop}
+            size="sm"
+            variant="secondary"
+          >
+            Stop inspecting
+          </Button>
+        ) : null}
+      </header>
+      <div className="shrink-0 px-3 pb-2.5">
+        <SegmentedTabs
+          items={TABS}
+          label="Panel views"
+          onChange={setTab}
+          value={tab}
+        />
+      </div>
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {tab === "inspect" ? inspectBody() : null}
+        {tab === "tailwind" ? (
+          <EmptyState mascot="coding" title="Tailwind editing is next">
+            You'll edit an element's classes here with autocomplete for your own
+            tokens. For now, Inspect lists them.
+          </EmptyState>
+        ) : null}
+        {tab === "assets" ? (
+          <EmptyState
+            mascot="capturing"
+            title="Collect SVGs, images and screenshots"
+          >
+            Save pieces of any page to a library you can search later. Coming
+            soon.
+          </EmptyState>
+        ) : null}
+        {tab === "notes" ? (
+          <EmptyState mascot="agent-mode" title="Notes for your coding agent">
+            Leave a note on any element and Claude Code picks it up through MCP.
+            Coming soon.
+          </EmptyState>
+        ) : null}
+      </main>
+    </div>
+  );
+}

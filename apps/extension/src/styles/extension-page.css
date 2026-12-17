@@ -1,0 +1,14 @@
+/* Entry stylesheet for the side panel and popup (regular extension pages). */
+@import "./fonts.css";
+@import "./theme.css";
+
+@layer base {
+  html,
+  body {
+    @apply bg-paper font-sans text-sm text-graphite antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ultramarine;
+  }
+}
