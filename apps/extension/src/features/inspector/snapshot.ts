@@ -1,4 +1,4 @@
-import { describeElement, measureElement } from "@kestral/inspector-core";
+import { describeElement, measureElement } from "@kestrel/inspector-core";
 import type { ElementSnapshot } from "../../lib/snapshot";
 
 /** Reads everything the side panel needs about one element. */

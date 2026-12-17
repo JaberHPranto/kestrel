@@ -29,10 +29,10 @@ importers:
       '@fontsource/instrument-sans':
         specifier: ^5.3.1
         version: 5.3.1
-      '@kestral/inspector-core':
+      '@kestrel/inspector-core':
         specifier: workspace:*
         version: link:../../packages/inspector-core
-      '@kestral/tw-engine':
+      '@kestrel/tw-engine':
         specifier: workspace:*
         version: link:../../packages/tw-engine
       '@webext-core/messaging':

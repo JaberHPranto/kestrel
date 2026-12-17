@@ -1,4 +1,4 @@
-# Kestral — notes for coding agents
+# Kestrel — notes for coding agents
 
 Chrome MV3 extension (WXT + React 19 + Tailwind v4) plus pure TypeScript packages, in a pnpm workspace.
 

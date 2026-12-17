@@ -1,4 +1,4 @@
-import type { BoxModel, Edges } from "@kestral/inspector-core";
+import type { BoxModel, Edges } from "@kestrel/inspector-core";
 
 const fmt = (n: number) => (n === 0 ? "0" : `${Math.round(n * 10) / 10}`);
 

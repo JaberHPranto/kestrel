@@ -5,7 +5,7 @@ Loads the built extension into Chrome, opens a shadcn-style sample page, then ho
 measures with Alt, walks to the parent with the arrow key and turns the inspector off.
 Screenshots of each step land in scripts/smoke/out/ so you can eyeball the overlay.
 
-    KESTRAL_E2E=1 pnpm build          # keeps host access so the test can inject the script
+    KESTREL_E2E=1 pnpm build          # keeps host access so the test can inject the script
     pip install playwright
     CHROME=/path/to/chrome-for-testing python3 scripts/smoke/run.py
 

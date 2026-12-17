@@ -1,16 +1,16 @@
 {
-  "name": "kestral",
+  "name": "kestrel",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @kestral/extension build",
+    "build": "pnpm --filter @kestrel/extension build",
     "check": "biome check .",
-    "dev": "pnpm --filter @kestral/extension dev",
+    "dev": "pnpm --filter @kestrel/extension dev",
     "fix": "biome check --write .",
     "prepare": "lefthook install",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "zip": "pnpm --filter @kestral/extension zip"
+    "zip": "pnpm --filter @kestrel/extension zip"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

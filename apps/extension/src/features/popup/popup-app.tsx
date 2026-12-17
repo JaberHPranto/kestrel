@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { browser } from "wxt/browser";
-import { KestralMark } from "../../components/kestral-mark";
+import { KestrelMark } from "../../components/kestrel-mark";
 import type { MascotState } from "../../components/mascot";
 import { Mascot } from "../../components/mascot";
 import { Button } from "../../components/ui/button";
@@ -43,7 +43,7 @@ export function PopupApp() {
   return (
     <div className="flex w-80 flex-col gap-4 p-4">
       <header className="flex items-center gap-2.5">
-        <KestralMark size={22} />
+        <KestrelMark size={22} />
         <span className="text-base font-semibold">{BRAND_NAME}</span>
       </header>
       <div className="flex items-center gap-3">

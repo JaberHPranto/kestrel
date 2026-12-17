@@ -1,4 +1,4 @@
-import type { Measurement, Rect } from "@kestral/inspector-core";
+import type { Measurement, Rect } from "@kestrel/inspector-core";
 import { px, rectStyle } from "./geometry";
 
 const CAP = 12;

@@ -1,5 +1,5 @@
 {
-  "name": "@kestral/extension",
+  "name": "@kestrel/extension",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,8 +14,8 @@
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/instrument-sans": "^5.3.1",
-    "@kestral/inspector-core": "workspace:*",
-    "@kestral/tw-engine": "workspace:*",
+    "@kestrel/inspector-core": "workspace:*",
+    "@kestrel/tw-engine": "workspace:*",
     "@webext-core/messaging": "^4.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

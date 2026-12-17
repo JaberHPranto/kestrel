@@ -1,4 +1,4 @@
-import type { BoxModel, ElementDescription } from "@kestral/inspector-core";
+import type { BoxModel, ElementDescription } from "@kestrel/inspector-core";
 
 /** Computed values the panel shows for the selected element. */
 export interface StyleSummary {

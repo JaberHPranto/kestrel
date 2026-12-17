@@ -1,11 +1,11 @@
-import { describeElement, measureElement } from "@kestral/inspector-core";
+import { describeElement, measureElement } from "@kestrel/inspector-core";
 import { sendMessage } from "../../lib/messaging";
 import type { ElementSnapshot } from "../../lib/snapshot";
 import { buildSnapshot } from "./snapshot";
 import type { Target } from "./store";
 import { useInspectorStore } from "./store";
 
-const INSPECTING_CLASS = "kestral-inspecting";
+const INSPECTING_CLASS = "kestrel-inspecting";
 /** Pointer and mouse events the page must not see while the inspector picks elements. */
 const SWALLOWED_EVENTS = [
   "pointerdown",
@@ -31,7 +31,7 @@ export interface InspectorController {
 
 /**
  * Wires page events to the inspector store. The HUD's shadow host is passed in so events
- * on Kestral's own toolbar are left alone.
+ * on Kestrel's own toolbar are left alone.
  */
 export function createInspectorController(
   getHost: () => Element | null

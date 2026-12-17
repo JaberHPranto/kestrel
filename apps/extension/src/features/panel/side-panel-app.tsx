@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { KestralMark } from "../../components/kestral-mark";
+import { KestrelMark } from "../../components/kestrel-mark";
 import { Button } from "../../components/ui/button";
 import { Kbd } from "../../components/ui/kbd";
 import type { TabItem } from "../../components/ui/segmented-tabs";
@@ -87,7 +87,7 @@ export function SidePanelApp() {
   return (
     <div className="flex h-screen flex-col shadow-[inset_1px_0_0_var(--color-hairline)]">
       <header className="flex h-12 shrink-0 items-center gap-2.5 pr-3 pl-4">
-        <KestralMark size={22} />
+        <KestrelMark size={22} />
         <span className="text-base font-semibold">{BRAND_NAME}</span>
         {host ? (
           <span className="text-slate truncate text-xs">{host}</span>

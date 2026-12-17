@@ -1,4 +1,4 @@
-import type { Rect } from "@kestral/inspector-core";
+import type { Rect } from "@kestrel/inspector-core";
 
 /** The four strips between an outer and an inner rect (top, right, bottom, left), skipping empty ones. */
 export function ringStrips(outer: Rect, inner: Rect): Rect[] {

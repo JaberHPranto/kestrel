@@ -1,14 +1,14 @@
 /*
- * Kestral design tokens. Every size is in px, not rem: the on-page HUD renders inside the
+ * Kestrel design tokens. Every size is in px, not rem: the on-page HUD renders inside the
  * host page, whose root font size we don't control, and the panel should match it exactly.
  */
 @import "tailwindcss";
 
 @theme {
   --font-sans:
-    "Kestral Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    "Kestrel Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono:
-    "Kestral Mono", "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+    "Kestrel Mono", "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
 
   --spacing: 4px;
 

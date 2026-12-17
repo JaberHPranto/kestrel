@@ -1,5 +1,5 @@
-import type { Edges } from "@kestral/inspector-core";
-import { spacingClass } from "@kestral/tw-engine";
+import type { Edges } from "@kestrel/inspector-core";
+import { spacingClass } from "@kestrel/tw-engine";
 import { useCallback, useState } from "react";
 import { Button } from "../../components/ui/button";
 import type { ElementSnapshot } from "../../lib/snapshot";

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KestralMark } from "../../components/kestral-mark";
+import { KestrelMark } from "../../components/kestrel-mark";
 import { cn } from "../../lib/cn";
 import {
   AskIcon,
@@ -73,11 +73,11 @@ export function Toolbar({
         {hint}
       </p>
       <div
-        aria-label="Kestral tools"
+        aria-label="Kestrel tools"
         className="bg-graphite flex h-11 items-center gap-0.5 rounded-xl p-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06),0_10px_30px_-8px_rgb(29_32_38/0.45)]"
         role="toolbar"
       >
-        <KestralMark className="mr-1.5 ml-1" size={26} />
+        <KestrelMark className="mr-1.5 ml-1" size={26} />
         <ToolButton label="Inspect" pressed={!measuring}>
           <InspectIcon />
         </ToolButton>

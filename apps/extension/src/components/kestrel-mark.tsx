@@ -1,10 +1,10 @@
-interface KestralMarkProps {
+interface KestrelMarkProps {
   className?: string;
   size?: number;
 }
 
 /** The app mark: a kestrel in flight inside selection corners. Below 24px the corners drop out. */
-export function KestralMark({ size = 24, className }: KestralMarkProps) {
+export function KestrelMark({ size = 24, className }: KestrelMarkProps) {
   const small = size < 24;
   return (
     <svg

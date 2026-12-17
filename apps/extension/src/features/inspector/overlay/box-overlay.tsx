@@ -1,4 +1,4 @@
-import type { BoxModel, ElementDescription } from "@kestral/inspector-core";
+import type { BoxModel, ElementDescription } from "@kestrel/inspector-core";
 import { px, rectStyle, ringStrips } from "./geometry";
 
 interface BoxOverlayProps {

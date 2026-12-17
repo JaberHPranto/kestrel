@@ -11,7 +11,7 @@ import { onMessage } from "../../lib/messaging";
 
 declare global {
   interface Window {
-    __kestralInjected?: boolean;
+    __kestrelInjected?: boolean;
   }
 }
 
@@ -27,15 +27,15 @@ function injectDocumentStyles() {
   const face = (family: string, weight: number, file: FontFile) =>
     `@font-face{font-family:"${family}";font-weight:${weight};font-style:normal;font-display:swap;src:url("${font(file)}") format("woff2")}`;
   const style = document.createElement("style");
-  style.dataset.kestral = "";
+  style.dataset.kestrel = "";
   style.textContent = [
-    face("Kestral Sans", 400, "instrument-sans-latin-400-normal.woff2"),
-    face("Kestral Sans", 500, "instrument-sans-latin-500-normal.woff2"),
-    face("Kestral Sans", 600, "instrument-sans-latin-600-normal.woff2"),
-    face("Kestral Mono", 400, "geist-mono-latin-400-normal.woff2"),
-    face("Kestral Mono", 500, "geist-mono-latin-500-normal.woff2"),
+    face("Kestrel Sans", 400, "instrument-sans-latin-400-normal.woff2"),
+    face("Kestrel Sans", 500, "instrument-sans-latin-500-normal.woff2"),
+    face("Kestrel Sans", 600, "instrument-sans-latin-600-normal.woff2"),
+    face("Kestrel Mono", 400, "geist-mono-latin-400-normal.woff2"),
+    face("Kestrel Mono", 500, "geist-mono-latin-500-normal.woff2"),
     // While inspecting, the page shows a crosshair everywhere.
-    "html.kestral-inspecting, html.kestral-inspecting * { cursor: crosshair !important; }",
+    "html.kestrel-inspecting, html.kestrel-inspecting * { cursor: crosshair !important; }",
   ].join("\n");
   document.head.append(style);
 }
@@ -47,17 +47,17 @@ export default defineContentScript({
   cssInjectionMode: "ui",
 
   async main(ctx) {
-    if (window.__kestralInjected) {
+    if (window.__kestrelInjected) {
       return;
     }
-    window.__kestralInjected = true;
+    window.__kestrelInjected = true;
     injectDocumentStyles();
 
     let ui: ShadowRootContentScriptUi<Root> | null = null;
     const controller = createInspectorController(() => ui?.shadowHost ?? null);
 
     ui = await createShadowRootUi(ctx, {
-      name: "kestral-hud",
+      name: "kestrel-hud",
       position: "inline",
       anchor: "html",
       append: "last",
@@ -95,7 +95,7 @@ export default defineContentScript({
     ctx.onInvalidated(() => {
       controller.destroy();
       ui?.remove();
-      window.__kestralInjected = false;
+      window.__kestrelInjected = false;
     });
   },
 });

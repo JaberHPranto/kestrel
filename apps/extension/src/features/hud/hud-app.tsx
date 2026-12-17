@@ -1,4 +1,4 @@
-import { measureBetween } from "@kestral/inspector-core";
+import { measureBetween } from "@kestrel/inspector-core";
 import { useCallback, useState } from "react";
 import { sendMessage } from "../../lib/messaging";
 import type { InspectorController } from "../inspector/controller";
@@ -8,7 +8,7 @@ import { useInspectorStore } from "../inspector/store";
 import { Toolbar } from "./toolbar";
 
 const PANEL_FALLBACK_HINT =
-  "Click the Kestral button in Chrome's toolbar to open the panel.";
+  "Click the Kestrel button in Chrome's toolbar to open the panel.";
 
 function hintFor(hasSelection: boolean, measuring: boolean): string {
   if (measuring) {

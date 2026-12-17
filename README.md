@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/brand/logo-lockup.png" alt="Kestral" width="480">
+  <img src="docs/brand/logo-lockup.png" alt="Kestrel" width="480">
 </p>
 
-# Kestral
+# Kestrel
 
 A Chrome extension for frontend work in Tailwind and shadcn: inspect any element, edit it in Tailwind,
 and hand the change to your coding agent.
@@ -43,7 +43,7 @@ export default defineWebExtConfig({
 | Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                         |
 | Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup             |
 
-Kestral only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
+Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 
 ## Repo layout
 
@@ -73,7 +73,7 @@ Lefthook runs Biome on staged files before each commit.
 The smoke test drives the real extension in Chrome for Testing:
 
 ```bash
-KESTRAL_E2E=1 pnpm build
+KESTREL_E2E=1 pnpm build
 CHROME=/path/to/chrome-for-testing python3 scripts/smoke/run.py
 ```
 
@@ -82,8 +82,8 @@ CHROME=/path/to/chrome-for-testing python3 scripts/smoke/run.py
 | Phase                          | Scope                                                                                                   | Gate                                                                                |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | 0 · Foundation                 | Monorepo, messaging, HUD and side panel shells, hover overlay, inspector-core                           | Overlay is accurate on your localhost app and three public sites                    |
-| 1 · Inspect and Tailwind (MVP) | Class editor with live compile, CSS → Tailwind reverse mapping, project token profiles, spacing handles | For one week you open Kestral before DevTools                                       |
-| 2 · Agent loop                 | Annotate mode, annotation schema, `kestral-bridge` MCP server, source file plugin                       | A note goes from the browser to Claude Code and back to resolved with no copy-paste |
+| 1 · Inspect and Tailwind (MVP) | Class editor with live compile, CSS → Tailwind reverse mapping, project token profiles, spacing handles | For one week you open Kestrel before DevTools                                       |
+| 2 · Agent loop                 | Annotate mode, annotation schema, `kestrel-bridge` MCP server, source file plugin                       | A note goes from the browser to Claude Code and back to resolved with no copy-paste |
 | 3 · Yoink and analyze          | Typography, eyedropper, palette and token export, component → TSX, SVGs, screenshots, library           | A yoinked component pastes into your app and renders with your tokens               |
 | 4 · AI assistant               | Bring your own key; misalignment explainer, design critique, plain English → class diff                 |                                                                                     |
 

@@ -44,7 +44,7 @@ export default defineBackground(() => {
   browser.commands.onCommand.addListener((command, tab) => {
     if (command === "toggle-inspector" && tab?.id !== undefined) {
       toggleInTab(tab.id).catch((error: unknown) =>
-        console.warn("[kestral] could not toggle the inspector", error)
+        console.warn("[kestrel] could not toggle the inspector", error)
       );
     }
   });
