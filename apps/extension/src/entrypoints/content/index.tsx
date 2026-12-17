@@ -8,6 +8,7 @@ import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { applyClasses, resetClasses } from "../../features/editor/page-editor";
 import { HudApp } from "../../features/hud/hud-app";
+import { keepOnTop } from "../../features/hud/top-layer";
 import { createInspectorController } from "../../features/inspector/controller";
 import { onMessage } from "../../lib/messaging";
 
@@ -58,6 +59,7 @@ export default defineContentScript({
     let ui: ShadowRootContentScriptUi<Root> | null = null;
     const controller = createInspectorController(() => ui?.shadowHost ?? null);
 
+    let stopKeepingOnTop: () => void = () => undefined;
     ui = await createShadowRootUi(ctx, {
       name: "kestrel-hud",
       position: "inline",
@@ -66,17 +68,14 @@ export default defineContentScript({
       isolateEvents: ["keydown", "keyup", "keypress"],
       onMount(container, _shadow, host) {
         // The host covers the viewport but lets the pointer through; only the toolbar takes clicks.
-        Object.assign(host.style, {
-          position: "fixed",
-          inset: "0",
-          zIndex: "2147483647",
-          pointerEvents: "none",
-        });
+        // It sits in the top layer so app shells and dialogs can't cover it.
+        stopKeepingOnTop = keepOnTop(host);
         const root = createRoot(container);
         root.render(<HudApp controller={controller} />);
         return root;
       },
       onRemove(root) {
+        stopKeepingOnTop();
         root?.unmount();
       },
     });

@@ -2,7 +2,7 @@
 
 | File                      | Use                                                                         |
 | ------------------------- | --------------------------------------------------------------------------- |
-| `banner.jpg`              | README banner (artwork still spells it Kestral; needs a new export)        |
+| `banner.jpg`              | README banner (artwork still spells it Kestral; needs a new export)         |
 | `logo-lockup.png`         | Store listing header                                                        |
 | `mark.svg`                | App mark (graphite tile, selection corners, kestrel in flight), 24px and up |
 | `mark-small.svg`          | Below 24px the corners drop out                                             |

@@ -191,6 +191,22 @@ async def main() -> None:
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check(sel["box"]["edges"]["padding"]["top"] == 24, "Reset undoes the drag")
 
+            # A bottom bar in the page's top layer (like an app shell's tab bar) must not cover the HUD
+            covered_js = """() => {
+              const host = document.querySelector('kestrel-hud');
+              const r = host.shadowRoot.querySelector('[role=toolbar]').getBoundingClientRect();
+              return document.elementFromPoint(r.left + 20, r.top + r.height / 2) !== host;
+            }"""
+            await page.evaluate("""() => {
+              const nav = document.createElement('nav');
+              nav.id = 'tabbar'; nav.popover = 'manual';
+              nav.style.cssText = 'position:fixed;inset:auto 0 0 0;margin:0;width:100%;height:120px;background:#fde;border:0';
+              document.body.append(nav); nav.showPopover();
+            }""")
+            await page.wait_for_timeout(200)
+            check(not await page.evaluate(covered_js), "a top-layer tab bar opened later doesn't cover the toolbar")
+            await page.evaluate("() => document.getElementById('tabbar').remove()")
+
             # Toolbar dock: move it to the top, and it stays there after a reload of the HUD
             dock_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[data-dock]').dataset.dock"
             top_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[role=toolbar]').getBoundingClientRect().top"
