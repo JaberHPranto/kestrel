@@ -40,21 +40,23 @@ export default defineWebExtConfig({
 
 ### Using it
 
-| Action                         | How                                                                                                               |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>                            |
-| Select an element              | Click it (the page doesn't receive the click)                                                                     |
-| Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                                          |
-| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                                       |
-| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                                    |
-| Leave notes for Claude Code    | Press <kbd>N</kbd> (or the note button), click an element, write what should change, press <kbd>Enter</kbd>       |
-| Hand the notes to Claude Code  | Side panel → **Notes** → **Copy for Claude Code**, then paste into Claude Code                                    |
-| Show or hide spacing handles   | The spacing button in the toolbar                                                                                 |
-| Move the toolbar               | Click the arrow button in the toolbar to switch it between the bottom and top of the page                         |
-| Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off                           |
-| Change padding or margin       | Drag the green (padding) or orange (margin) handles; 8px of movement per 4px step, <kbd>Shift</kbd> for 1px steps |
-| Use your own theme tokens      | Side panel → **Tailwind** → **Project theme** → choose or paste `globals.css`                                     |
-| Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup                                        |
+| Action                         | How                                                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>                                                         |
+| Open or close the side panel   | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> on Mac), **Open panel** in the toolbar, or the popup |
+| Select an element              | Click it (the page doesn't receive the click)                                                                                                  |
+| Measure                        | Select an element, hold <kbd>Alt</kbd> on its own, point at another                                                                            |
+| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                                                                    |
+| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                                                                 |
+| Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off                                                        |
+| Try the next value             | Hover a class for **−** / **+**, or focus it and press <kbd>↑</kbd> / <kbd>↓</kbd> (`gap-3` → `gap-4`)                                         |
+| Change padding or margin       | Drag the green (padding) or orange (margin) handles; <kbd>Shift</kbd> for 1px steps                                                            |
+| Show or hide spacing handles   | The spacing button in the toolbar                                                                                                              |
+| Undo the latest edit           | <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd>) on the page, or **Undo** in the Tailwind tab                                          |
+| Use your own theme tokens      | Side panel → **Tailwind** → **Project theme** → choose or paste `globals.css`                                                                  |
+| Leave notes for Claude Code    | Press <kbd>N</kbd> (or the note button), click an element, write what should change, press <kbd>Enter</kbd>                                    |
+| Hand the notes to Claude Code  | Side panel → **Notes** → **Copy for Claude Code**, then paste. Class changes you made are included even without a note                         |
+| Move the toolbar               | The arrow button in the toolbar switches it between the bottom and top of the page                                                             |
 
 Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 
