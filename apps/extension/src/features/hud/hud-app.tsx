@@ -1,18 +1,33 @@
+import type { Note } from "@kestrel/inspector-core";
 import { measureBetween } from "@kestrel/inspector-core";
 import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
 import { useCallback, useState } from "react";
 import { sendMessage } from "../../lib/messaging";
+import { currentPage, useNotes } from "../../lib/notes-store";
 import { dragSpacing, dragStart, snapSpacing } from "../editor/spacing-drag";
 import { SpacingHandles } from "../editor/spacing-handles";
 import type { InspectorController } from "../inspector/controller";
 import { BoxOverlay } from "../inspector/overlay/box-overlay";
 import { MeasureOverlay } from "../inspector/overlay/measure-overlay";
 import { useInspectorStore } from "../inspector/store";
+import { NoteComposer } from "../notes/note-composer";
+import { NotePins } from "../notes/note-pins";
 import { Toolbar } from "./toolbar";
 import { useToolbarDock } from "./use-toolbar-dock";
 
 const PANEL_FALLBACK_HINT =
   "Click the Kestrel button in Chrome's toolbar to open the panel.";
+
+function noteHint(count: number, composing: boolean): string {
+  if (composing) {
+    return "Enter adds the note. Esc cancels.";
+  }
+  if (count === 0) {
+    return "Click an element to leave a note on it. Esc goes back to inspecting.";
+  }
+  const notes = count === 1 ? "1 note" : `${count} notes`;
+  return `${notes} on this page. Click another element to add one, or copy them all from the panel's Notes tab.`;
+}
 
 function hintFor(hasSelection: boolean, measuring: boolean): string {
   if (measuring) {
@@ -28,8 +43,17 @@ function hintFor(hasSelection: boolean, measuring: boolean): string {
 
 /** Root of the on-page HUD. Everything is drawn in viewport coordinates over the page. */
 export function HudApp({ controller }: { controller: InspectorController }) {
-  const { enabled, hovered, selected, measuring, dragging } =
-    useInspectorStore();
+  const {
+    enabled,
+    hovered,
+    selected,
+    measuring,
+    dragging,
+    tool,
+    composer,
+    showSpacing,
+  } = useInspectorStore();
+  const notes = useNotes(enabled ? currentPage() : null);
   const [panelHint, setPanelHint] = useState<string | null>(null);
 
   const openPanel = useCallback(() => {
@@ -39,6 +63,28 @@ export function HudApp({ controller }: { controller: InspectorController }) {
   }, []);
   const close = useCallback(() => controller.setEnabled(false), [controller]);
   const { dock, toggle: moveDock } = useToolbarDock();
+  const toggleNotes = useCallback(
+    () =>
+      controller.setTool(
+        useInspectorStore.getState().tool === "note" ? "inspect" : "note"
+      ),
+    [controller]
+  );
+  const useInspect = useCallback(
+    () => controller.setTool("inspect"),
+    [controller]
+  );
+  const toggleSpacing = useCallback(
+    () => useInspectorStore.setState((s) => ({ showSpacing: !s.showSpacing })),
+    []
+  );
+  const openNote = useCallback(
+    (el: Element, note: Note) => {
+      controller.select(el);
+      controller.compose(el, { id: note.id, text: note.text });
+    },
+    [controller]
+  );
   const editSpacing = useCallback(
     (kind: SpacingKind, side: Side, px: number, free: boolean) => {
       const el = controller.selectedElement();
@@ -89,7 +135,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
           variant="selected"
         />
       ) : null}
-      {selected && !measuring ? (
+      {selected && !measuring && showSpacing && tool === "inspect" ? (
         <SpacingHandles
           box={selected.box}
           onEdit={editSpacing}
@@ -103,13 +149,28 @@ export function HudApp({ controller }: { controller: InspectorController }) {
           target={hovered.box.border}
         />
       ) : null}
+      <NotePins notes={notes} onOpen={openNote} />
+      {composer?.el.isConnected ? (
+        <NoteComposer composer={composer} dock={dock} key={composer.openedAt} />
+      ) : null}
       <Toolbar
         dock={dock}
-        hint={panelHint ?? hintFor(selected !== null, measuring)}
+        hint={
+          panelHint ??
+          (tool === "note"
+            ? noteHint(notes.length, composer !== null)
+            : hintFor(selected !== null, measuring))
+        }
         measuring={measuring}
+        noteCount={notes.length}
         onClose={close}
         onMoveDock={moveDock}
         onOpenPanel={openPanel}
+        onToggleNotes={toggleNotes}
+        onToggleSpacing={toggleSpacing}
+        onUseInspect={useInspect}
+        showSpacing={showSpacing}
+        tool={tool}
       />
     </div>
   );

@@ -4,6 +4,8 @@ import type { ElementSnapshot } from "./snapshot";
 
 export interface InspectorState {
   enabled: boolean;
+  /** The tab's page as notes are keyed (no query or hash), or null before Kestrel is injected. */
+  page: string | null;
   selection: ElementSnapshot | null;
 }
 
@@ -29,6 +31,10 @@ interface ProtocolMap {
     tabId: number;
     enabled?: boolean;
   }) => InspectorState;
+  /** panel → content: select a note's element and scroll it into view; false when it's gone. */
+  "notes:reveal": (data: { selector: string }) => boolean;
+  /** panel → content: turn the inspector on in note mode, so the next click starts a note. */
+  "notes:start": () => InspectorState;
   /** content → background: open the side panel for the sender's tab. */
   "panel:open": () => { opened: boolean };
   /** panel → content: the shadcn tokens the page defines, with their values. */

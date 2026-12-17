@@ -9,7 +9,7 @@ export type ActivationProblem = "needs-gesture" | "restricted-page" | null;
 const RESTRICTED_PAGE_ERROR =
   /cannot be scripted|chrome:\/\/|extensions gallery|Cannot access/iu;
 
-const OFF: InspectorState = { enabled: false, selection: null };
+const OFF: InspectorState = { enabled: false, page: null, selection: null };
 
 async function activeTabId(): Promise<number | null> {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });

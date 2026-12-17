@@ -7,6 +7,8 @@ export {
 export type { ElementDescription } from "./describe";
 export { describeElement, selectorFor, toPascalCase } from "./describe";
 export { measureBetween } from "./measure";
+export type { Note, NoteTarget } from "./notes";
+export { classChange, notesToPrompt } from "./notes";
 export {
   bottom,
   centerX,

@@ -47,4 +47,18 @@ describe("describeElement", () => {
       "main#app > section > div[data-slot=card] > h3"
     );
   });
+
+  it("adds a position when sibling cards share a slot", () => {
+    document.body.innerHTML = `
+      <section>
+        <div data-slot="card"><span>Free</span></div>
+        <div data-slot="card"><span>Pro</span></div>
+      </section>`;
+    const pro = document.querySelectorAll("span")[1] as Element;
+    const selector = selectorFor(pro);
+    expect(selector).toBe(
+      "section > div[data-slot=card]:nth-of-type(2) > span"
+    );
+    expect(document.querySelector(selector)).toBe(pro);
+  });
 });

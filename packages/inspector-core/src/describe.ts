@@ -27,20 +27,20 @@ function segment(el: Element): string {
   if (el.id) {
     return `${tag}#${CSS.escape(el.id)}`;
   }
+  const parent = el.parentElement;
+  const sameTag = parent
+    ? Array.from(parent.children).filter((c) => c.tagName === el.tagName)
+    : [el];
+  const position = `:nth-of-type(${sameTag.indexOf(el) + 1})`;
   const slot = el.getAttribute("data-slot");
   if (slot) {
-    return `${tag}[data-slot=${slot}]`;
+    // Sibling cards often share a slot, so the position is added whenever the slot repeats.
+    const sameSlot = sameTag.filter(
+      (c) => c.getAttribute("data-slot") === slot
+    );
+    return `${tag}[data-slot=${slot}]${sameSlot.length > 1 ? position : ""}`;
   }
-  const parent = el.parentElement;
-  if (!parent) {
-    return tag;
-  }
-  const sameTag = Array.from(parent.children).filter(
-    (c) => c.tagName === el.tagName
-  );
-  return sameTag.length > 1
-    ? `${tag}:nth-of-type(${sameTag.indexOf(el) + 1})`
-    : tag;
+  return sameTag.length > 1 ? `${tag}${position}` : tag;
 }
 
 /** Builds a readable selector, stopping at an id, the body, or `maxDepth` levels. */

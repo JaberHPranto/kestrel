@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { KestrelMark } from "../../components/kestrel-mark";
 import { cn } from "../../lib/cn";
+import type { Tool } from "../inspector/store";
 import {
   AskIcon,
   CloseIcon,
@@ -17,17 +18,23 @@ import {
 import type { Dock } from "./use-toolbar-dock";
 
 interface ToolButtonProps {
+  /** A count shown on the button, e.g. how many notes the page has. */
+  badge?: number;
   children: ReactNode;
   label: string;
   onClick?: () => void;
   pressed?: boolean;
   soon?: boolean;
+  /** An on/off switch rather than a tool: shown lit, not filled, so tools stand out. */
+  toggle?: boolean;
 }
 
 function ToolButton({
+  badge = 0,
   label,
   pressed = false,
   soon = false,
+  toggle = false,
   onClick,
   children,
 }: ToolButtonProps) {
@@ -36,8 +43,11 @@ function ToolButton({
       aria-label={soon ? `${label} (coming soon)` : label}
       aria-pressed={soon ? undefined : pressed}
       className={cn(
-        "flex size-9 items-center justify-center rounded-md transition-colors",
-        pressed && "bg-ultramarine text-paper",
+        "relative flex size-9 items-center justify-center rounded-md transition-colors",
+        pressed && !toggle && "bg-ultramarine text-paper",
+        pressed &&
+          toggle &&
+          "bg-graphite-soft hover:text-paper cursor-pointer text-[#9db4ff]",
         !(pressed || soon) &&
           "hover:bg-graphite-soft hover:text-paper cursor-pointer text-[#c9cdd4]",
         soon && "cursor-default text-[#5d6370]"
@@ -48,6 +58,11 @@ function ToolButton({
       type="button"
     >
       {children}
+      {badge > 0 ? (
+        <span className="bg-ultramarine text-paper border-graphite absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full border-2 px-0.5 font-mono text-[10px] leading-none">
+          {badge}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -56,9 +71,15 @@ interface ToolbarProps {
   dock: Dock;
   hint: string;
   measuring: boolean;
+  noteCount: number;
   onClose: () => void;
   onMoveDock: () => void;
   onOpenPanel: () => void;
+  onToggleNotes: () => void;
+  onToggleSpacing: () => void;
+  onUseInspect: () => void;
+  showSpacing: boolean;
+  tool: Tool;
 }
 
 /** The floating HUD toolbar, at the bottom of the page or the top. */
@@ -66,6 +87,12 @@ export function Toolbar({
   dock,
   measuring,
   hint,
+  noteCount,
+  onToggleNotes,
+  onToggleSpacing,
+  onUseInspect,
+  showSpacing,
+  tool,
   onMoveDock,
   onOpenPanel,
   onClose,
@@ -95,13 +122,22 @@ export function Toolbar({
         role="toolbar"
       >
         <KestrelMark className="mr-1.5 ml-1" size={26} />
-        <ToolButton label="Inspect" pressed={!measuring}>
+        <ToolButton
+          label="Inspect"
+          onClick={onUseInspect}
+          pressed={tool === "inspect" && !measuring}
+        >
           <InspectIcon />
         </ToolButton>
         <ToolButton label="Measure: hold Alt" pressed={measuring}>
           <MeasureIcon />
         </ToolButton>
-        <ToolButton label="Spacing" soon>
+        <ToolButton
+          label={showSpacing ? "Hide spacing handles" : "Show spacing handles"}
+          onClick={onToggleSpacing}
+          pressed={showSpacing}
+          toggle
+        >
           <SpacingIcon />
         </ToolButton>
         <ToolButton label="Typography" soon>
@@ -113,7 +149,12 @@ export function Toolbar({
         <ToolButton label="Yoink element" soon>
           <YoinkIcon />
         </ToolButton>
-        <ToolButton label="Leave a note for your agent" soon>
+        <ToolButton
+          badge={noteCount}
+          label="Leave a note for your agent (N)"
+          onClick={onToggleNotes}
+          pressed={tool === "note"}
+        >
           <NoteIcon />
         </ToolButton>
         <ToolButton label="Ask AI about this element" soon>

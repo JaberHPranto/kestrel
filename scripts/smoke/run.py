@@ -191,6 +191,57 @@ async def main() -> None:
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check(sel["box"]["edges"]["padding"]["top"] == 24, "Reset undoes the drag")
 
+            # Notes: N for note mode, click an element, type, Enter
+            pins_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelectorAll('[data-note-pin]').length"
+            await page.bring_to_front()
+            await page.keyboard.press("n")
+            await page.wait_for_timeout(150)
+            pro = await page.get_by_text("Pro", exact=True).bounding_box()
+            await page.mouse.click(pro["x"] + pro["width"] / 2, pro["y"] + pro["height"] / 2)
+            box = page.get_by_label("Note", exact=True)
+            await box.wait_for()
+            await box.type("This label can be larger and bolder")
+            check(await box.input_value() == "This label can be larger and bolder",
+                  "typing n in the note box doesn't trigger the N shortcut")
+            await box.press("Enter")
+            await page.wait_for_timeout(300)
+            pins = await page.evaluate(pins_js)
+            check(pins == 1, f"Enter saves the note and pins it ({pins} pin)")
+            btn = await page.get_by_text("Get started", exact=True).bounding_box()
+            await page.mouse.click(btn["x"] + btn["width"] / 2, btn["y"] + btn["height"] / 2)
+            await box.wait_for()
+            await box.fill("Padding can be decreased")
+            add = page.get_by_role("button", name="Add note")
+            await add.click()
+            await page.wait_for_timeout(300)
+            pins = await page.evaluate(pins_js)
+            check(pins == 2, "a second note gets pin 2")
+            await page.screenshot(path=OUT / "9-notes.png")
+            # Esc cancels an open note box without leaving note mode
+            await page.mouse.click(pro["x"] + 5, pro["y"] + pro["height"] / 2)
+            await box.wait_for()
+            await box.press("Escape")
+            await page.wait_for_timeout(150)
+            check(await box.count() == 0 and (await sw.evaluate(STATE, URL))["res"]["enabled"],
+                  "Esc in the note box closes it and keeps the inspector on")
+            await page.keyboard.press("Escape")
+
+            await panel.get_by_role("tab", name="Notes").click()
+            await panel.get_by_text("2 notes on this page").wait_for()
+            check(True, "the Notes tab lists both notes")
+            await panel.get_by_text("Preview the prompt").click()
+            prompt = await panel.locator("pre").inner_text()
+            check("1. This label can be larger and bolder" in prompt and 'with the text "Pro"' in prompt,
+                  "the prompt names the first element by its text")
+            check("2. Padding can be decreased" in prompt and "`h-10 rounded-md`" in prompt,
+                  "the prompt lists the second element's classes")
+            await panel.screenshot(path=OUT / "10-notes-panel.png", full_page=True)
+            await panel.get_by_role("button", name="Delete").nth(1).click()
+            await panel.get_by_text("1 note on this page").wait_for()
+            await page.wait_for_timeout(300)
+            pins = await page.evaluate(pins_js)
+            check(pins == 1, "deleting in the panel removes the pin on the page")
+
             # A bottom bar in the page's top layer (like an app shell's tab bar) must not cover the HUD
             covered_js = """() => {
               const host = document.querySelector('kestrel-hud');

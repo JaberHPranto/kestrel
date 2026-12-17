@@ -10,6 +10,7 @@ import { applyClasses, resetClasses } from "../../features/editor/page-editor";
 import { HudApp } from "../../features/hud/hud-app";
 import { keepOnTop } from "../../features/hud/top-layer";
 import { createInspectorController } from "../../features/inspector/controller";
+import { findTarget } from "../../features/notes/capture";
 import { onMessage } from "../../lib/messaging";
 
 declare global {
@@ -81,10 +82,7 @@ export default defineContentScript({
     });
     ui.mount();
 
-    const state = () => ({
-      enabled: controller.isEnabled(),
-      selection: controller.selection(),
-    });
+    const state = () => controller.state();
 
     onMessage("inspector:ping", () => true);
     onMessage("editor:apply", ({ data }) => {
@@ -109,6 +107,21 @@ export default defineContentScript({
       return readTokenProfile((name) => root.getPropertyValue(name));
     });
     onMessage("inspector:get-state", state);
+    onMessage("notes:start", () => {
+      controller.setEnabled(true);
+      controller.setTool("note");
+      return state();
+    });
+    onMessage("notes:reveal", ({ data }) => {
+      const el = findTarget(data.selector);
+      if (!el) {
+        return false;
+      }
+      controller.setEnabled(true);
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      controller.select(el);
+      return true;
+    });
     onMessage("inspector:set-enabled", ({ data }) => {
       controller.setEnabled(data.enabled ?? !controller.isEnabled());
       return state();

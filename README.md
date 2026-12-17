@@ -15,8 +15,8 @@ Alt to measure, arrow keys to walk the DOM), and the side panel's **Tailwind** t
 element's classes live: autocomplete from Tailwind's own class list, your page's shadcn tokens
 (`bg-primary`, `rounded-lg`), switch classes off and on, suggestions built from computed styles, and a
 diff to copy. Drag handles on the page change padding and margin and write the matching Tailwind
-classes, and you can import your own `globals.css` so custom tokens work too. Notes for agents, yoink
-and AI come next (see [Roadmap](#roadmap)).
+classes, and you can import your own `globals.css` so custom tokens work too. Phase 2 has started: notes on
+elements that you copy into Claude Code as one prompt. Yoink and AI come later (see [Roadmap](#roadmap)).
 
 ## Try it
 
@@ -47,6 +47,9 @@ export default defineWebExtConfig({
 | Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                                          |
 | Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                                       |
 | Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                                    |
+| Leave notes for Claude Code    | Press <kbd>N</kbd> (or the note button), click an element, write what should change, press <kbd>Enter</kbd>       |
+| Hand the notes to Claude Code  | Side panel → **Notes** → **Copy for Claude Code**, then paste into Claude Code                                    |
+| Show or hide spacing handles   | The spacing button in the toolbar                                                                                 |
 | Move the toolbar               | Click the arrow button in the toolbar to switch it between the bottom and top of the page                         |
 | Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off                           |
 | Change padding or margin       | Drag the green (padding) or orange (margin) handles; 8px of movement per 4px step, <kbd>Shift</kbd> for 1px steps |

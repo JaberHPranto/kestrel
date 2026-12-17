@@ -5,9 +5,11 @@ import { Kbd } from "../../components/ui/kbd";
 import type { TabItem } from "../../components/ui/segmented-tabs";
 import { SegmentedTabs } from "../../components/ui/segmented-tabs";
 import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
+import { sendMessage } from "../../lib/messaging";
 import { panelTabId } from "../../lib/side-panel";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
 import { TailwindView } from "../editor/tailwind-view";
+import { NotesView } from "../notes/notes-view";
 import { EmptyState } from "./empty-state";
 import { InspectView } from "./inspect-view";
 
@@ -37,6 +39,11 @@ export function SidePanelApp() {
   const host = state.selection ? pageHost(state.selection.page) : null;
   const start = useCallback(() => setEnabled(true), [setEnabled]);
   const stop = useCallback(() => setEnabled(false), [setEnabled]);
+  const startNotes = useCallback(async () => {
+    if (tabId !== null && (await setEnabled(true))) {
+      await sendMessage("notes:start", undefined, tabId).catch(() => undefined);
+    }
+  }, [setEnabled, tabId]);
 
   const startButton = (
     <Button disabled={busy} onClick={start} variant="primary">
@@ -142,10 +149,11 @@ export function SidePanelApp() {
           </EmptyState>
         ) : null}
         {tab === "notes" ? (
-          <EmptyState mascot="agent-mode" title="Notes for your coding agent">
-            Leave a note on any element and Claude Code picks it up through MCP.
-            Coming soon.
-          </EmptyState>
+          <NotesView
+            onStartNotes={startNotes}
+            page={state.page}
+            tabId={tabId}
+          />
         ) : null}
       </main>
     </div>

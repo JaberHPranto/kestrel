@@ -1,8 +1,10 @@
 import { describeElement, measureElement } from "@kestrel/inspector-core";
+import type { InspectorState } from "../../lib/messaging";
 import { sendMessage } from "../../lib/messaging";
+import { currentPage } from "../../lib/notes-store";
 import type { ElementSnapshot } from "../../lib/snapshot";
 import { buildSnapshot } from "./snapshot";
-import type { Target } from "./store";
+import type { Target, Tool } from "./store";
 import { useInspectorStore } from "./store";
 
 const INSPECTING_CLASS = "kestrel-inspecting";
@@ -17,11 +19,27 @@ const SWALLOWED_EVENTS = [
   "contextmenu",
 ] as const;
 
+/** True when a key press is typing into a field, so shortcuts must leave it alone. */
+function isTyping(event: Event): boolean {
+  const [target] = event.composedPath();
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return (
+    target.isContentEditable ||
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT"
+  );
+}
+
 function toTarget(el: Element): Target {
   return { el, box: measureElement(el), description: describeElement(el) };
 }
 
 export interface InspectorController {
+  /** Opens the note box on an element, to write a new note or edit `noteId`. */
+  compose: (el: Element, note?: { id: string; text: string }) => void;
   destroy: () => void;
   isEnabled: () => boolean;
   select: (el: Element | null) => void;
@@ -29,6 +47,9 @@ export interface InspectorController {
   selectedElement: () => Element | null;
   selection: () => ElementSnapshot | null;
   setEnabled: (enabled: boolean) => void;
+  setTool: (tool: Tool) => void;
+  /** What the extension pages are told about this tab. */
+  state: () => InspectorState;
 }
 
 /**
@@ -57,11 +78,7 @@ export function createInspectorController(
   };
 
   const broadcast = () => {
-    const { enabled } = store.getState();
-    sendMessage("inspector:state-changed", {
-      enabled,
-      selection: controller.selection(),
-    }).catch(() => {
+    sendMessage("inspector:state-changed", controller.state()).catch(() => {
       // No extension page is listening (the side panel is closed). Nothing to do.
     });
   };
@@ -107,27 +124,37 @@ export function createInspectorController(
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === "click" && event instanceof MouseEvent) {
-      controller.select(elementAt(event.clientX, event.clientY));
+      const el = elementAt(event.clientX, event.clientY);
+      controller.select(el);
+      if (el && store.getState().tool === "note") {
+        controller.compose(el);
+      }
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  /** Stops the page from also acting on a key Kestrel used. */
+  const claim = (event: KeyboardEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+
+  const onEscape = (event: KeyboardEvent) => {
+    claim(event);
+    const { selected, composer, tool } = store.getState();
+    if (composer) {
+      store.setState({ composer: null });
+    } else if (tool === "note") {
+      controller.setTool("inspect");
+    } else if (selected) {
+      controller.select(null);
+    } else {
+      controller.setEnabled(false);
+    }
+  };
+
+  const onArrow = (event: KeyboardEvent) => {
     const { selected } = store.getState();
-    if (event.key === "Alt") {
-      store.setState({ measuring: true });
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      if (selected) {
-        controller.select(null);
-      } else {
-        controller.setEnabled(false);
-      }
-      return;
-    }
-    if (!selected || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) {
+    if (!selected) {
       return;
     }
     const next =
@@ -135,9 +162,27 @@ export function createInspectorController(
         ? selected.el.parentElement
         : selected.el.firstElementChild;
     if (next && next !== document.documentElement) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+      claim(event);
       controller.select(next);
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Typing in Kestrel's note box or in a field on the page: no shortcuts.
+    if (isTyping(event)) {
+      return;
+    }
+    const plainKey = !(event.ctrlKey || event.metaKey || event.altKey);
+    if (event.key === "Alt") {
+      store.setState({ measuring: true });
+    } else if (event.key === "Escape") {
+      onEscape(event);
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      onArrow(event);
+    } else if (plainKey && event.key.toLowerCase() === "n") {
+      claim(event);
+      const { tool } = store.getState();
+      controller.setTool(tool === "note" ? "inspect" : "note");
     }
   };
 
@@ -172,6 +217,12 @@ export function createInspectorController(
   const controller: InspectorController = {
     isEnabled: () => store.getState().enabled,
 
+    state: () => ({
+      enabled: store.getState().enabled,
+      page: currentPage(),
+      selection: controller.selection(),
+    }),
+
     setEnabled(enabled) {
       if (enabled === store.getState().enabled) {
         return;
@@ -184,8 +235,25 @@ export function createInspectorController(
         hovered: null,
         selected: null,
         measuring: false,
+        composer: null,
+        tool: "inspect",
       });
       broadcast();
+    },
+
+    setTool(tool) {
+      store.setState({ tool, composer: null });
+    },
+
+    compose(el, note) {
+      store.setState({
+        composer: {
+          el,
+          noteId: note?.id ?? null,
+          text: note?.text ?? "",
+          openedAt: performance.now(),
+        },
+      });
     },
 
     selection() {
