@@ -6,6 +6,7 @@ import {
 import type { ComputedInput } from "@kestrel/tw-engine";
 import type { ElementSnapshot } from "../../lib/snapshot";
 import { originalClassesOf } from "../editor/page-editor";
+import { sourceOf } from "../notes/capture";
 
 const edges = (style: CSSStyleDeclaration, kind: "padding" | "margin") => ({
   top: parsePx(style.getPropertyValue(`${kind}-top`)),
@@ -57,6 +58,7 @@ export function buildSnapshot(el: Element): ElementSnapshot {
     },
     tailwindInput: tailwindInput(style),
     originalClasses: originalClassesOf(el),
+    source: sourceOf(el),
     rootFontSize:
       parsePx(window.getComputedStyle(document.documentElement).fontSize) || 16,
     page: `${location.origin}${location.pathname}`,

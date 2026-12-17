@@ -26,6 +26,8 @@ export interface ElementSnapshot {
   page: string;
   /** Root font size in px, for converting rem-based Tailwind scales. */
   rootFontSize: number;
+  /** "src/routes/sign-in.tsx:42:7" when a dev build stamped the element (@kestrel/source). */
+  source: string | null;
   styles: StyleSummary;
   /** Computed values in the shape the CSS → Tailwind mapping reads. */
   tailwindInput: ComputedInput;

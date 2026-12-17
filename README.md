@@ -58,6 +58,10 @@ export default defineWebExtConfig({
 | Hand the notes to Claude Code  | Side panel → **Notes** → **Copy for Claude Code**, then paste. Class changes you made are included even without a note                         |
 | Move the toolbar               | The arrow button in the toolbar switches it between the bottom and top of the page                                                             |
 
+### Point notes at source lines (optional)
+
+Add [`@kestrel/source`](packages/source/README.md) to your app's dev build (Vite or Next.js). Each element then carries its file and line, which shows in the Inspect tab and goes into every note, so Claude Code opens the right line instead of searching.
+
 Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 
 ## Repo layout
@@ -70,7 +74,8 @@ apps/extension/            WXT + React 19 + Tailwind v4
   src/lib/                 messaging protocol, snapshot types, brand constants
   src/styles/              theme.css (design tokens, all px), content.css, extension-page.css
 packages/inspector-core/   box model, element description, distances — pure, unit-tested
-packages/tw-engine/        CSS ↔ Tailwind mapping (spacing scale so far) — pure, unit-tested
+packages/tw-engine/        Tailwind engine: compile, autocomplete, CSS → Tailwind, stepping — pure, unit-tested
+packages/source/           dev-only JSX source stamps for Vite and Next.js (data-kestrel-src)
 scripts/smoke/             browser smoke test (Playwright + Chrome for Testing)
 docs/                      brand assets, mascot guide, decisions
 ```

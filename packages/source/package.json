@@ -1,0 +1,29 @@
+{
+  "name": "@kestrel/source",
+  "version": "0.1.0",
+  "description": "Dev-only build step that stamps JSX elements with their source file and line, for Kestrel notes",
+  "type": "module",
+  "exports": {
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./loader": "./dist/loader.cjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@babel/parser": "^8.1.8",
+    "@babel/types": "^8.1.8",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "magic-string": "^1.5.1",
+    "vitest": "^5.1.2"
+  }
+}

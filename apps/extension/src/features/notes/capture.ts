@@ -72,7 +72,7 @@ function context(el: Element): string | null {
 }
 
 /** The source location a dev build stamped on the element or its nearest stamped ancestor. */
-function source(el: Element): string | null {
+export function sourceOf(el: Element): string | null {
   return (
     el.closest("[data-kestrel-src]")?.getAttribute("data-kestrel-src") ?? null
   );
@@ -95,7 +95,7 @@ export function captureTarget(el: Element): NoteTarget {
     ...(sameList(classes, original) ? {} : { originalClasses: original }),
     // Deeper than the panel's selector so the note can find its element again.
     selector: selectorFor(el, SELECTOR_DEPTH),
-    source: source(el),
+    source: sourceOf(el),
   };
 }
 

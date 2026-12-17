@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm --filter @kestrel/extension build",
+    "build:source": "pnpm --filter @kestrel/source build",
     "check": "biome check .",
     "dev": "pnpm --filter @kestrel/extension dev",
     "fix": "biome check --write .",

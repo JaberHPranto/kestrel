@@ -265,6 +265,8 @@ async def main() -> None:
                   "the prompt names the first element by its text")
             check("2. Padding can be decreased" in prompt and '"Get started"' in prompt,
                   "the prompt lists the second element's request")
+            check("Source: `src/components/pricing.tsx:24:9`" in prompt,
+                  "a dev-build source stamp reaches the prompt")
             check("3. Make the class change I tried on the page" in prompt and "add `underline`" in prompt,
                   "the class change is in the prompt")
             await panel.screenshot(path=OUT / "10-notes-panel.png", full_page=True)
