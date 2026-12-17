@@ -9,6 +9,7 @@ import { BoxOverlay } from "../inspector/overlay/box-overlay";
 import { MeasureOverlay } from "../inspector/overlay/measure-overlay";
 import { useInspectorStore } from "../inspector/store";
 import { Toolbar } from "./toolbar";
+import { useToolbarDock } from "./use-toolbar-dock";
 
 const PANEL_FALLBACK_HINT =
   "Click the Kestrel button in Chrome's toolbar to open the panel.";
@@ -37,6 +38,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
       .catch(() => setPanelHint(PANEL_FALLBACK_HINT));
   }, []);
   const close = useCallback(() => controller.setEnabled(false), [controller]);
+  const { dock, toggle: moveDock } = useToolbarDock();
   const editSpacing = useCallback(
     (kind: SpacingKind, side: Side, px: number, free: boolean) => {
       const el = controller.selectedElement();
@@ -102,9 +104,11 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         />
       ) : null}
       <Toolbar
+        dock={dock}
         hint={panelHint ?? hintFor(selected !== null, measuring)}
         measuring={measuring}
         onClose={close}
+        onMoveDock={moveDock}
         onOpenPanel={openPanel}
       />
     </div>

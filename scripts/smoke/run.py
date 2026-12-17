@@ -191,6 +191,20 @@ async def main() -> None:
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check(sel["box"]["edges"]["padding"]["top"] == 24, "Reset undoes the drag")
 
+            # Toolbar dock: move it to the top, and it stays there after a reload of the HUD
+            dock_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[data-dock]').dataset.dock"
+            top_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[role=toolbar]').getBoundingClientRect().top"
+            check(await page.evaluate(dock_js) == "bottom", "the toolbar starts at the bottom")
+            await page.evaluate("() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[aria-label=\"Move toolbar to the top\"]').click()")
+            await page.wait_for_timeout(200)
+            top = await page.evaluate(top_js)
+            check(await page.evaluate(dock_js) == "top" and top < 80, f"the arrow button moves it to the top (y={top})")
+            await page.screenshot(path=OUT / "8-toolbar-top.png")
+            stored = await sw.evaluate("async () => (await chrome.storage.local.get('kestrel:toolbar-dock'))['kestrel:toolbar-dock']")
+            check(stored == "top", "the choice is remembered")
+            await page.evaluate("() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[aria-label=\"Move toolbar to the bottom\"]').click()")
+            await page.wait_for_timeout(200)
+
             await page.keyboard.press("Escape")
             await page.keyboard.press("Escape")
             await page.wait_for_timeout(200)

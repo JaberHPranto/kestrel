@@ -2,7 +2,8 @@
 
 | File                      | Use                                                                         |
 | ------------------------- | --------------------------------------------------------------------------- |
-| `logo-lockup.png`         | README and store listing header                                             |
+| `banner.jpg`              | README banner (artwork still spells it Kestral; needs a new export)        |
+| `logo-lockup.png`         | Store listing header                                                        |
 | `mark.svg`                | App mark (graphite tile, selection corners, kestrel in flight), 24px and up |
 | `mark-small.svg`          | Below 24px the corners drop out                                             |
 | `mascot-sprite-sheet.png` | Source sheet for the mascot states                                          |

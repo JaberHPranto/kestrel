@@ -5,6 +5,7 @@ import {
   AskIcon,
   CloseIcon,
   ColorIcon,
+  DockIcon,
   InspectIcon,
   MeasureIcon,
   NoteIcon,
@@ -13,6 +14,7 @@ import {
   TypeIcon,
   YoinkIcon,
 } from "./icons";
+import type { Dock } from "./use-toolbar-dock";
 
 interface ToolButtonProps {
   children: ReactNode;
@@ -51,21 +53,36 @@ function ToolButton({
 }
 
 interface ToolbarProps {
+  dock: Dock;
   hint: string;
   measuring: boolean;
   onClose: () => void;
+  onMoveDock: () => void;
   onOpenPanel: () => void;
 }
 
-/** The floating HUD toolbar at the bottom of the page. */
+/** The floating HUD toolbar, at the bottom of the page or the top. */
 export function Toolbar({
+  dock,
   measuring,
   hint,
+  onMoveDock,
   onOpenPanel,
   onClose,
 }: ToolbarProps) {
+  const moveLabel =
+    dock === "bottom"
+      ? "Move toolbar to the top"
+      : "Move toolbar to the bottom";
   return (
-    <div className="pointer-events-auto fixed bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+    <div
+      className={cn(
+        "pointer-events-auto fixed left-1/2 flex -translate-x-1/2 items-center gap-2",
+        // The hint always sits on the page side of the toolbar.
+        dock === "bottom" ? "bottom-6 flex-col" : "top-6 flex-col-reverse"
+      )}
+      data-dock={dock}
+    >
       <p
         className="bg-graphite/90 text-paper m-0 rounded-md px-2.5 py-1 text-xs"
         role="status"
@@ -103,6 +120,15 @@ export function Toolbar({
           <AskIcon />
         </ToolButton>
         <span className="mx-1 h-5 w-px bg-[#343842]" />
+        <button
+          aria-label={moveLabel}
+          className="hover:bg-graphite-soft hover:text-paper flex size-9 cursor-pointer items-center justify-center rounded-md text-[#c9cdd4]"
+          onClick={onMoveDock}
+          title={moveLabel}
+          type="button"
+        >
+          <DockIcon up={dock === "bottom"} />
+        </button>
         <button
           className="text-paper hover:bg-graphite-soft flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium"
           onClick={onOpenPanel}

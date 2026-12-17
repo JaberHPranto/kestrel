@@ -79,3 +79,10 @@ export const TargetIcon = (p: IconProps) => (
     <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
   </svg>
 );
+/** Two bars and an arrow between them: moves the toolbar to the other edge. */
+export const DockIcon = ({ up, ...p }: IconProps & { up: boolean }) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <path d={up ? "M5 4h14" : "M5 20h14"} />
+    <path d={up ? "M12 20V9M8 13l4-4 4 4" : "M12 4v11M8 11l4 4 4-4"} />
+  </svg>
+);

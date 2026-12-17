@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/brand/logo-lockup.png" alt="Kestrel" width="480">
+  <img
+    src="docs/brand/banner.jpg"
+    alt="Kestrel: visual CSS and Tailwind inspector for AI agents"
+  >
 </p>
 
 # Kestrel
@@ -44,6 +47,7 @@ export default defineWebExtConfig({
 | Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                                          |
 | Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                                       |
 | Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                                    |
+| Move the toolbar               | Click the arrow button in the toolbar to switch it between the bottom and top of the page                         |
 | Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off                           |
 | Change padding or margin       | Drag the green (padding) or orange (margin) handles; 8px of movement per 4px step, <kbd>Shift</kbd> for 1px steps |
 | Use your own theme tokens      | Side panel → **Tailwind** → **Project theme** → choose or paste `globals.css`                                     |
