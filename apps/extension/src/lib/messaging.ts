@@ -1,7 +1,14 @@
 import type { TokenProfile } from "@kestrel/tw-engine";
 import { defineExtensionMessaging } from "@webext-core/messaging";
 import type { PageAnalysis } from "../features/color/analyze";
+import type { PageSvg } from "../features/yoink/capture";
 import type { ElementSnapshot } from "./snapshot";
+
+export interface PageSvgs {
+  svgs: PageSvg[];
+  title: string;
+  url: string;
+}
 
 export interface InspectorState {
   /** Whether there's a class edit on this page to undo. */
@@ -17,6 +24,8 @@ export interface InspectorState {
  * Direction is noted on each entry.
  */
 interface ProtocolMap {
+  /** content → background: a PNG of the tab's visible area. */
+  "capture:visible": () => string;
   /** panel → content: set the selection's classes, with the CSS that makes new ones work. */
   "editor:apply": (data: { classes: string[]; css: string }) => InspectorState;
   /** panel → content: put the selection's original classes back. */
@@ -42,6 +51,8 @@ interface ProtocolMap {
   "notes:start": () => InspectorState;
   /** panel → content: every color and font the page shows, counted. */
   "page:analyze": () => PageAnalysis;
+  /** panel → content: the page's inline SVGs, with the page they're on. */
+  "page:svgs": () => PageSvgs;
   /** content → background: open the side panel for the sender's tab. */
   "panel:open": () => { opened: boolean };
   /** panel → content: the shadcn tokens the page defines, with their values. */

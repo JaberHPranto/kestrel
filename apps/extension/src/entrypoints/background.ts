@@ -37,6 +37,19 @@ export default defineBackground(() => {
     toggleInTab(data.tabId, data.enabled)
   );
 
+  onMessage("capture:visible", ({ sender }) => {
+    const { tab } = sender;
+    if (tab?.windowId === undefined) {
+      throw new Error("Only a tab can ask for a capture.");
+    }
+    // Chrome captures whichever tab is showing in the window, so a background tab would get a
+    // picture of some other page.
+    if (!tab.active) {
+      throw new Error("Switch to this tab to capture it.");
+    }
+    return browser.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+  });
+
   onMessage("panel:open", ({ sender }) => {
     const tabId = sender.tab?.id;
     if (tabId === undefined) {

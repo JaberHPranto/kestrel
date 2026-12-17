@@ -99,6 +99,14 @@ export function captureTarget(el: Element): NoteTarget {
   };
 }
 
+/** A short name for an element: `Button "Send code"`, or `<img> "Logo"`. */
+export function elementTitle(el: Element): string {
+  const { label, tag } = describeElement(el);
+  const name = label === tag ? `<${tag}>` : label;
+  const text = visibleText(el);
+  return text ? `${name} "${text}"` : name;
+}
+
 /** Finds a note's element again, or null when the page no longer has it. */
 export function findTarget(selector: string): Element | null {
   try {

@@ -19,8 +19,12 @@ const SWALLOWED_EVENTS = [
   "contextmenu",
 ] as const;
 
-/** Single keys that switch tools while the inspector is on: N for notes, T for type. */
-const TOOL_KEYS: Record<string, Tool | undefined> = { n: "note", t: "type" };
+/** Single keys that switch tools while the inspector is on: N notes, T type, Y yoink. */
+const TOOL_KEYS: Record<string, Tool | undefined> = {
+  n: "note",
+  t: "type",
+  y: "yoink",
+};
 
 /** True when a key press is typing into a field, so shortcuts must leave it alone. */
 function isTyping(event: Event): boolean {
@@ -139,8 +143,11 @@ export function createInspectorController(
     if (event.type === "click" && event instanceof MouseEvent) {
       const el = elementAt(event.clientX, event.clientY);
       controller.select(el);
-      if (el && store.getState().tool === "note") {
+      const { tool } = store.getState();
+      if (el && tool === "note") {
         controller.compose(el);
+      } else if (tool === "yoink") {
+        store.setState({ yoinkFor: el });
       }
     }
   };
@@ -153,9 +160,11 @@ export function createInspectorController(
 
   const onEscape = (event: KeyboardEvent) => {
     claim(event);
-    const { selected, composer, tool } = store.getState();
+    const { selected, composer, tool, yoinkFor } = store.getState();
     if (composer) {
       store.setState({ composer: null });
+    } else if (yoinkFor) {
+      store.setState({ yoinkFor: null });
     } else if (tool !== "inspect") {
       controller.setTool("inspect");
     } else if (selected) {
@@ -177,6 +186,10 @@ export function createInspectorController(
     if (next && next !== document.documentElement) {
       claim(event);
       controller.select(next);
+      // The yoink card follows the selection, so you can step out to the whole card.
+      if (store.getState().yoinkFor) {
+        store.setState({ yoinkFor: next });
+      }
     }
   };
 
@@ -277,13 +290,14 @@ export function createInspectorController(
         measuring: false,
         composer: null,
         picked: null,
+        yoinkFor: null,
         tool: "inspect",
       });
       broadcast();
     },
 
     setTool(tool) {
-      store.setState({ tool, composer: null });
+      store.setState({ tool, composer: null, yoinkFor: null });
     },
 
     compose(el, note) {

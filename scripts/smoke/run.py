@@ -52,8 +52,9 @@ async def main() -> None:
         async with async_playwright() as p:
             ctx = await p.chromium.launch_persistent_context(
                 str(OUT / "profile"), executable_path=os.environ.get("CHROME"), headless=False,
-                args=["--headless=new", f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
-                viewport={"width": 1280, "height": 760})
+                args=["--headless=new", "--window-size=1280,760", f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
+                no_viewport=True)
+            await ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://localhost:{PORT}")
             sw = ctx.service_workers[0] if ctx.service_workers else await ctx.wait_for_event("serviceworker")
             ext_id = sw.url.split("/")[2]
             page = await ctx.new_page()
@@ -309,6 +310,43 @@ async def main() -> None:
             await panel.get_by_text("1 note on this page").wait_for()
             check(True, "Reset removes the class-change entry")
 
+            # Yoink: Y, click an element, copy JSX, step out to the card, save it
+            await page.bring_to_front()
+            await sw.evaluate("async (url) => { const [t] = await chrome.tabs.query({ url: url + '*' }); await chrome.tabs.update(t.id, { active: true }); }", URL)
+            await page.keyboard.press("y")
+            btn = await page.get_by_text("Contact sales", exact=True).bounding_box()
+            await page.mouse.click(btn["x"] + btn["width"] / 2, btn["y"] + btn["height"] / 2)
+            card = page.locator("[data-yoink-card]")
+            await card.wait_for()
+            await page.get_by_role("button", name="Copy JSX").click()
+            await page.get_by_text("JSX copied.").wait_for()
+            jsx = await page.evaluate("navigator.clipboard.readText()")
+            check(jsx.startswith("<button") and "Contact sales</button>" in jsx, f"Copy JSX copies the element ({jsx[:60]})")
+            await page.keyboard.press("ArrowUp")
+            await page.wait_for_timeout(200)
+            check("Card" in await card.inner_text(), "↑ moves the yoink card to the parent card")
+            await page.screenshot(path=OUT / "14-yoink.png")
+            await page.get_by_role("button", name="Save to library").click()
+            await page.get_by_text("Saved to your library").wait_for(timeout=10000)
+            check(True, "Save to library captures the card")
+            shot = await sw.evaluate("""async () => {
+              const all = await chrome.storage.local.get(null);
+              const item = Object.entries(all).find(([k]) => k.startsWith('kestrel:library:item:'))?.[1];
+              return item && item.image;
+            }""")
+            import base64
+            (OUT / "15-saved-card.png").write_bytes(base64.b64decode(shot.split(",")[1]))
+            from PIL import Image
+            saved = Image.open(OUT / "15-saved-card.png")
+            check(saved.size == (320, 300), f"the saved picture is the card at its size ({saved.size})")
+            # Kestrel's overlay must not be in the picture: the card's padding is plain white there,
+            # while the overlay draws a green hatch over it.
+            tinted = sum(1 for x in range(2, 22) for y in range(60, 200)
+                         if (lambda p: p[1] - p[0] > 12 or p[2] - p[0] > 12)(saved.convert("RGB").getpixel((x, y))))
+            check(tinted == 0, f"the picture has no Kestrel overlay in it ({tinted} tinted px)")
+            await page.keyboard.press("Escape")
+            await page.keyboard.press("Escape")
+
             # Assets: the page's colors and fonts
             await panel.get_by_role("tab", name="Assets").click()
             await panel.get_by_text("Copy as @theme").wait_for()
@@ -318,6 +356,14 @@ async def main() -> None:
                   "page colors are named after the nearest Tailwind color")
             check(await panel.get_by_text("primary · text, bg").count() == 1,
                   "a color that matches a page token is named after the token")
+            check(await panel.get_by_text("Library (1)").count() == 1 and await panel.get_by_text('Card "Team').count() == 0,
+                  "the saved card is in the library")
+            check(await panel.get_by_text("SVGs on this page (1)").count() == 1, "the page's SVG is listed")
+            await panel.get_by_role("button", name="Save SVG 1 to the library").click()
+            await panel.get_by_text("Library (2)").wait_for()
+            await panel.get_by_role("tab", name="SVGs", exact=True).click()
+            check(await panel.get_by_role("button", name="Copy SVG", exact=True).count() == 1 and await panel.get_by_role("button", name="Copy JSX", exact=True).count() == 0, "the SVG filter shows only the saved SVG")
+            await panel.get_by_role("tab", name="All", exact=True).click()
             check(await panel.get_by_text("Fonts (").count() == 1 and await panel.get_by_text("Sizes ").count() > 0,
                   "the Assets tab lists fonts with their sizes")
             await panel.wait_for_timeout(300)

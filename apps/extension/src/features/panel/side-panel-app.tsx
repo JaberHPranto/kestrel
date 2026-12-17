@@ -8,7 +8,9 @@ import { BRAND_NAME, TOGGLE_SHORTCUT } from "../../lib/brand";
 import { sendMessage } from "../../lib/messaging";
 import { announcePanel, panelTabId } from "../../lib/side-panel";
 import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
+import { Library } from "../assets/library";
 import { PageStyles } from "../assets/page-styles";
+import { PageSvgList } from "../assets/page-svgs";
 import { TailwindView } from "../editor/tailwind-view";
 import { NotesView } from "../notes/notes-view";
 import { EmptyState } from "./empty-state";
@@ -149,18 +151,25 @@ export function SidePanelApp() {
               : "Start the inspector, then click an element on the page."}
           </EmptyState>
         ) : null}
-        {tab === "assets" && state.enabled ? (
-          <PageStyles tabId={tabId} />
-        ) : null}
-        {tab === "assets" && !state.enabled ? (
-          <EmptyState
-            action={startButton}
-            mascot="capturing"
-            title="Colors, fonts and assets"
-          >
-            See every color and font this page uses, pick colors with the
-            eyedropper (C), and soon save SVGs and screenshots to a library.
-          </EmptyState>
+        {tab === "assets" ? (
+          <>
+            <Library />
+            {state.enabled ? (
+              <>
+                <PageSvgList tabId={tabId} />
+                <PageStyles tabId={tabId} />
+              </>
+            ) : (
+              <EmptyState
+                action={startButton}
+                mascot="capturing"
+                title="Colors, fonts and SVGs"
+              >
+                Start the inspector to see this page's colors, fonts and SVGs.
+                Press Y on the page to save elements to your library.
+              </EmptyState>
+            )}
+          </>
         ) : null}
         {tab === "notes" ? (
           <NotesView

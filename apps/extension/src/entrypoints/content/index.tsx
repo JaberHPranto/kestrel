@@ -19,6 +19,7 @@ import { keepOnTop } from "../../features/hud/top-layer";
 import { createInspectorController } from "../../features/inspector/controller";
 import { findTarget } from "../../features/notes/capture";
 import { trackChange } from "../../features/notes/track-changes";
+import { listSvgs } from "../../features/yoink/capture";
 import { onMessage } from "../../lib/messaging";
 
 declare global {
@@ -131,6 +132,11 @@ export default defineContentScript({
     });
     onMessage("inspector:get-state", state);
     onMessage("page:analyze", () => analyzePage(ui?.shadowHost ?? null));
+    onMessage("page:svgs", () => ({
+      svgs: listSvgs(ui?.shadowHost ?? null),
+      url: location.href,
+      title: document.title,
+    }));
     onMessage("editor:undo", () => {
       undoLatest();
       return state();

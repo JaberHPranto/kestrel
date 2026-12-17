@@ -2,6 +2,7 @@ import type { Note } from "@kestrel/inspector-core";
 import { measureBetween } from "@kestrel/inspector-core";
 import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
 import { useCallback, useState } from "react";
+import { cn } from "../../lib/cn";
 import { sendMessage } from "../../lib/messaging";
 import { currentPage, useNotes } from "../../lib/notes-store";
 import { ColorCard } from "../color/color-card";
@@ -20,6 +21,7 @@ import type { Tool } from "../inspector/store";
 import { useInspectorStore } from "../inspector/store";
 import { NoteComposer } from "../notes/note-composer";
 import { NotePins } from "../notes/note-pins";
+import { YoinkCard } from "../yoink/yoink-card";
 import { Toolbar } from "./toolbar";
 import { TypeReadout } from "./type-readout";
 import { useToolbarDock } from "./use-toolbar-dock";
@@ -69,6 +71,8 @@ export function HudApp({ controller }: { controller: InspectorController }) {
     composer,
     showSpacing,
     picked,
+    yoinkFor,
+    capturing,
   } = useInspectorStore();
   const notes = useNotes(enabled ? currentPage() : null);
   const [panelHint, setPanelHint] = useState<string | null>(null);
@@ -89,6 +93,13 @@ export function HudApp({ controller }: { controller: InspectorController }) {
   const closeColor = useCallback(
     () => useInspectorStore.setState({ picked: null }),
     []
+  );
+  const toggleYoink = useCallback(
+    () =>
+      controller.setTool(
+        useInspectorStore.getState().tool === "yoink" ? "inspect" : "yoink"
+      ),
+    [controller]
   );
   const toggleType = useCallback(
     () =>
@@ -160,7 +171,12 @@ export function HudApp({ controller }: { controller: InspectorController }) {
     hovered && hovered.el !== selected?.el && !showMeasure && !dragging;
 
   return (
-    <div className="text-graphite pointer-events-none fixed inset-0 font-sans text-sm antialiased">
+    <div
+      className={cn(
+        "text-graphite pointer-events-none fixed inset-0 font-sans text-sm antialiased",
+        capturing && "opacity-0"
+      )}
+    >
       {showHover ? (
         <BoxOverlay
           box={hovered.box}
@@ -194,6 +210,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         <TypeReadout el={(hovered ?? selected)?.el as Element} />
       ) : null}
       <NotePins notes={notes} onOpen={openNote} />
+      {yoinkFor?.isConnected ? <YoinkCard dock={dock} el={yoinkFor} /> : null}
       {composer?.el.isConnected ? (
         <NoteComposer composer={composer} dock={dock} key={composer.openedAt} />
       ) : null}
@@ -220,6 +237,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         onToggleNotes={toggleNotes}
         onToggleSpacing={toggleSpacing}
         onToggleType={toggleType}
+        onToggleYoink={toggleYoink}
         onUseInspect={useInspect}
         showSpacing={showSpacing}
         tool={tool}

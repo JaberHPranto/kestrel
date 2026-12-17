@@ -81,6 +81,7 @@ interface ToolbarProps {
   onToggleNotes: () => void;
   onToggleSpacing: () => void;
   onToggleType: () => void;
+  onToggleYoink: () => void;
   onUseInspect: () => void;
   showSpacing: boolean;
   tool: Tool;
@@ -97,6 +98,7 @@ export function Toolbar({
   onToggleSpacing,
   onPickColor,
   onToggleType,
+  onToggleYoink,
   onUseInspect,
   showSpacing,
   tool,
@@ -158,7 +160,11 @@ export function Toolbar({
         <ToolButton label="Pick a color (C)" onClick={onPickColor}>
           <ColorIcon />
         </ToolButton>
-        <ToolButton label="Yoink element" soon>
+        <ToolButton
+          label="Yoink: copy or save an element (Y)"
+          onClick={onToggleYoink}
+          pressed={tool === "yoink"}
+        >
           <YoinkIcon />
         </ToolButton>
         <ToolButton

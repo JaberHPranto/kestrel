@@ -11,7 +11,14 @@ export default defineConfig({
     description:
       "Inspect any element, edit it in Tailwind, and hand the change to your coding agent.",
     // activeTab + scripting: the inspector is injected only into a tab you start it on.
-    permissions: ["activeTab", "scripting", "sidePanel", "storage"],
+    permissions: [
+      "activeTab",
+      "scripting",
+      "sidePanel",
+      "storage",
+      // Saved screenshots outgrow storage.local's 10 MB. No install warning, no site access.
+      "unlimitedStorage",
+    ],
     action: { default_title: "Kestrel" },
     commands: {
       "toggle-inspector": {
