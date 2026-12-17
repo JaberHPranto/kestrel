@@ -7,11 +7,13 @@
 A Chrome extension for frontend work in Tailwind and shadcn: inspect any element, edit it in Tailwind,
 and hand the change to your coding agent.
 
-**Status:** Phase 1 in progress. The on-page inspector works (hover, select, box-model overlay,
+**Status:** Phase 1 (inspect and Tailwind) is done. The on-page inspector works (hover, select, box-model overlay,
 Alt to measure, arrow keys to walk the DOM), and the side panel's **Tailwind** tab edits the selected
 element's classes live: autocomplete from Tailwind's own class list, your page's shadcn tokens
 (`bg-primary`, `rounded-lg`), switch classes off and on, suggestions built from computed styles, and a
-diff to copy. Spacing handles, yoink, notes for agents and AI come next (see [Roadmap](#roadmap)).
+diff to copy. Drag handles on the page change padding and margin and write the matching Tailwind
+classes, and you can import your own `globals.css` so custom tokens work too. Notes for agents, yoink
+and AI come next (see [Roadmap](#roadmap)).
 
 ## Try it
 
@@ -35,15 +37,17 @@ export default defineWebExtConfig({
 
 ### Using it
 
-| Action                         | How                                                                                     |
-| ------------------------------ | --------------------------------------------------------------------------------------- |
-| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>  |
-| Select an element              | Click it (the page doesn't receive the click)                                           |
-| Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                |
-| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                             |
-| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                          |
-| Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off |
-| Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup              |
+| Action                         | How                                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Turn the inspector on or off   | Toolbar button → **Start inspecting**, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>               |
+| Select an element              | Click it (the page doesn't receive the click)                                                        |
+| Measure                        | Select an element, hold <kbd>Alt</kbd>, point at another                                             |
+| Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                          |
+| Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                       |
+| Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off              |
+| Change padding or margin       | Drag the green (padding) or orange (margin) handles on the selection; <kbd>Shift</kbd> for 1px steps |
+| Use your own theme tokens      | Side panel → **Tailwind** → **Project theme** → choose or paste `globals.css`                        |
+| Side panel                     | **Open panel** in the on-page toolbar, or **Open side panel** in the popup                           |
 
 Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 

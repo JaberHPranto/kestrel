@@ -9,6 +9,8 @@ export interface Target {
 }
 
 export interface InspectorStore {
+  /** True while a spacing handle is being dragged: hover outlines would only flicker. */
+  dragging: boolean;
   enabled: boolean;
   hovered: Target | null;
   /** True while Alt is held: show distances from the selection to the hovered element. */
@@ -17,6 +19,7 @@ export interface InspectorStore {
 }
 
 export const useInspectorStore = create<InspectorStore>(() => ({
+  dragging: false,
   enabled: false,
   hovered: null,
   selected: null,

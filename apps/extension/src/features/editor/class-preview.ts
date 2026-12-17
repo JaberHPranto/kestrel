@@ -4,6 +4,7 @@ const COLOR_DECL =
   /(?:^|[\s;{])(?:background-color|color|border-color|fill|stroke|outline-color|text-decoration-color):\s*(?<value>[^;]+);/u;
 const SPACING_CALC = /calc\(0\.25rem \* (?<n>-?[\d.]+)\)/gu;
 const VAR_REF = /^var\(--(?<name>[\w-]+)\)$/u;
+const COLOR_PREFIX = /^color-/u;
 const FIRST_DECL = /\{\s*(?<prop>[\w-]+):\s*(?<value>[^;]+);/u;
 
 /** A swatch color for a color utility, resolving page tokens through the engine's profile. */
@@ -14,7 +15,12 @@ export function swatchFor(engine: TailwindEngine, css: string): string | null {
   }
   const token = VAR_REF.exec(value)?.groups?.name;
   if (token) {
-    return engine.profile.colors[token] ?? null;
+    // shadcn tokens come from the page; theme colors (--color-brand) from the engine's scales.
+    return (
+      engine.profile.colors[token] ??
+      engine.theme.colors.get(token.replace(COLOR_PREFIX, "")) ??
+      null
+    );
   }
   return value.startsWith("var(") ? null : value;
 }

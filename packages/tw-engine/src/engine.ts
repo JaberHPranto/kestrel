@@ -43,6 +43,8 @@ function input(profile: TokenProfile): string {
     '@import "tailwindcss/theme.css" theme(reference inline);',
     '@import "tailwindcss/utilities.css";',
     tokenThemeCss(profile),
+    // The project's own theme comes last, so its values win over the detected ones.
+    profile.themeCss ?? "",
   ].join("\n");
 }
 

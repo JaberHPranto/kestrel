@@ -8,6 +8,8 @@
 
 const originals = new WeakMap<Element, string>();
 const cssByElement = new Map<Element, string>();
+/** Rules for classes added by dragging spacing handles, keyed by class name. */
+const handleRules = new Map<Element, Map<string, string>>();
 let sheet: CSSStyleSheet | null = null;
 
 function ensureSheet(): CSSStyleSheet {
@@ -25,7 +27,15 @@ function syncSheet() {
     }
   }
   // Identical rules from several elements only need to appear once.
-  const css = [...new Set(cssByElement.values())].join("\n");
+  for (const el of handleRules.keys()) {
+    if (!el.isConnected) {
+      handleRules.delete(el);
+    }
+  }
+  const rules = [...handleRules.values()].flatMap((byClass) => [
+    ...byClass.values(),
+  ]);
+  const css = [...new Set([...cssByElement.values(), ...rules])].join("\n");
   ensureSheet().replaceSync(css);
 }
 
@@ -50,6 +60,35 @@ export function applyClasses(el: Element, classes: string[], css: string) {
   syncSheet();
 }
 
+/**
+ * Sets an element's classes from a drag: `rules` maps each class the drag may have added to
+ * its CSS. CSS the panel added earlier for other classes stays in place.
+ */
+export function applyDraggedClasses(
+  el: Element,
+  classes: string[],
+  rules: Map<string, string>
+) {
+  if (!originals.has(el)) {
+    originals.set(el, el.getAttribute("class") ?? "");
+  }
+  el.setAttribute("class", classes.join(" "));
+  const kept = new Map<string, string>();
+  for (const name of classes) {
+    const rule = rules.get(name) ?? handleRules.get(el)?.get(name);
+    if (rule) {
+      kept.set(name, rule);
+    }
+  }
+  handleRules.set(el, kept);
+  syncSheet();
+}
+
+/** The element's current class list. */
+export function currentClassesOf(el: Element): string[] {
+  return split(el.getAttribute("class") ?? "");
+}
+
 export function resetClasses(el: Element) {
   const original = originals.get(el);
   if (original === undefined) {
@@ -62,5 +101,6 @@ export function resetClasses(el: Element) {
   }
   originals.delete(el);
   cssByElement.delete(el);
+  handleRules.delete(el);
   syncSheet();
 }

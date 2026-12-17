@@ -12,6 +12,10 @@ export { suggestClasses } from "./reverse";
 export { searchClasses } from "./search";
 export type { SpacingMatch, SpacingUtility } from "./spacing";
 export { DEFAULT_SPACING_PX, spacingClass, spacingStep } from "./spacing";
+export type { Side, SpacingEdit, SpacingKind } from "./spacing-edit";
+export { setSpacingSide, spacingRule } from "./spacing-edit";
+export type { ExtractedTheme } from "./theme-css";
+export { extractThemeCss } from "./theme-css";
 export type { TokenProfile } from "./tokens";
 export {
   EMPTY_PROFILE,

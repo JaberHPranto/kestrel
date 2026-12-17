@@ -47,6 +47,8 @@ export interface TokenProfile {
   colors: Record<string, string>;
   /** Value of --radius in px, or null when the page doesn't define it. */
   radiusPx: number | null;
+  /** `@theme` rules from the project's own stylesheet, when the user imported it. */
+  themeCss?: string;
 }
 
 export const EMPTY_PROFILE: TokenProfile = { colors: {}, radiusPx: null };

@@ -14,14 +14,20 @@ import { CopyIcon } from "../hud/icons";
 import { Section } from "../panel/property-row";
 import { ClassField } from "./class-field";
 import { loadEngine } from "./engine";
+import { ThemeImport } from "./theme-import";
 import { useClassEditor } from "./use-class-editor";
+import { useStoredTheme } from "./use-stored-theme";
 
 /** Reads the page's shadcn tokens once per page, then loads a matching engine. */
-function usePageEngine(tabId: number | null, _page: string) {
+function usePageEngine(tabId: number | null, themeCss: string | null) {
   const [engine, setEngine] = useState<TailwindEngine | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    // null means the imported theme hasn't been read yet; wait so the engine is built once.
+    if (themeCss === null) {
+      return;
+    }
     let live = true;
     setFailed(false);
     const read: Promise<TokenProfile> =
@@ -31,7 +37,9 @@ function usePageEngine(tabId: number | null, _page: string) {
             () => EMPTY_PROFILE
           );
     read
-      .then(loadEngine)
+      .then((profile) =>
+        loadEngine(themeCss ? { ...profile, themeCss } : profile)
+      )
       .then((next) => {
         if (live) {
           setEngine(next);
@@ -45,7 +53,7 @@ function usePageEngine(tabId: number | null, _page: string) {
     return () => {
       live = false;
     };
-  }, [tabId]);
+  }, [tabId, themeCss]);
 
   return { engine, failed };
 }
@@ -105,7 +113,11 @@ export function TailwindView({
   snapshot: ElementSnapshot;
   tabId: number | null;
 }) {
-  const { engine, failed } = usePageEngine(tabId, snapshot.page);
+  const stored = useStoredTheme(snapshot.page);
+  const { engine, failed } = usePageEngine(
+    tabId,
+    stored.ready ? (stored.theme?.css ?? "") : null
+  );
   const editor = useClassEditor(snapshot, engine, tabId);
   const classes = useCopy(editor.applied.join(" "));
   const diff = useCopy(editor.diff);
@@ -192,6 +204,14 @@ export function TailwindView({
             The classes already describe this element's computed styles.
           </p>
         )}
+      </Section>
+
+      <Section title="Project theme">
+        <ThemeImport
+          onClear={stored.clear}
+          onImport={stored.save}
+          theme={stored.theme}
+        />
       </Section>
 
       <Section title="Changes">

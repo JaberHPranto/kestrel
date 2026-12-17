@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./spacing-edit": "./src/spacing-edit.ts",
     "./tokens": "./src/tokens.ts"
   },
   "scripts": {

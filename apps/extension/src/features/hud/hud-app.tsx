@@ -1,6 +1,9 @@
 import { measureBetween } from "@kestrel/inspector-core";
+import type { Side, SpacingKind } from "@kestrel/tw-engine/spacing-edit";
 import { useCallback, useState } from "react";
 import { sendMessage } from "../../lib/messaging";
+import { dragSpacing, snapSpacing } from "../editor/spacing-drag";
+import { SpacingHandles } from "../editor/spacing-handles";
 import type { InspectorController } from "../inspector/controller";
 import { BoxOverlay } from "../inspector/overlay/box-overlay";
 import { MeasureOverlay } from "../inspector/overlay/measure-overlay";
@@ -17,14 +20,15 @@ function hintFor(hasSelection: boolean, measuring: boolean): string {
       : "Select an element first, then hold Alt.";
   }
   if (hasSelection) {
-    return "Hold Alt to measure. Up and down arrows move to the parent or child. Esc clears.";
+    return "Drag the green and orange handles to change padding and margin. Hold Alt to measure.";
   }
   return "Click an element to select it. Esc turns the inspector off.";
 }
 
 /** Root of the on-page HUD. Everything is drawn in viewport coordinates over the page. */
 export function HudApp({ controller }: { controller: InspectorController }) {
-  const { enabled, hovered, selected, measuring } = useInspectorStore();
+  const { enabled, hovered, selected, measuring, dragging } =
+    useInspectorStore();
   const [panelHint, setPanelHint] = useState<string | null>(null);
 
   const openPanel = useCallback(() => {
@@ -33,6 +37,19 @@ export function HudApp({ controller }: { controller: InspectorController }) {
       .catch(() => setPanelHint(PANEL_FALLBACK_HINT));
   }, []);
   const close = useCallback(() => controller.setEnabled(false), [controller]);
+  const editSpacing = useCallback(
+    (kind: SpacingKind, side: Side, px: number, free: boolean) => {
+      const el = controller.selectedElement();
+      return el ? dragSpacing(el, kind, side, snapSpacing(px, free)) : null;
+    },
+    [controller]
+  );
+  const settle = useCallback(() => {
+    const el = controller.selectedElement();
+    if (el) {
+      controller.select(el);
+    }
+  }, [controller]);
 
   if (!enabled) {
     return null;
@@ -40,7 +57,8 @@ export function HudApp({ controller }: { controller: InspectorController }) {
 
   const showMeasure =
     measuring && selected && hovered && hovered.el !== selected.el;
-  const showHover = hovered && hovered.el !== selected?.el && !showMeasure;
+  const showHover =
+    hovered && hovered.el !== selected?.el && !showMeasure && !dragging;
 
   return (
     <div className="text-graphite pointer-events-none fixed inset-0 font-sans text-sm antialiased">
@@ -56,6 +74,13 @@ export function HudApp({ controller }: { controller: InspectorController }) {
           box={selected.box}
           description={selected.description}
           variant="selected"
+        />
+      ) : null}
+      {selected && !measuring ? (
+        <SpacingHandles
+          box={selected.box}
+          onEdit={editSpacing}
+          onSettled={settle}
         />
       ) : null}
       {showMeasure ? (

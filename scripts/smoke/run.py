@@ -117,6 +117,49 @@ async def main() -> None:
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check(sel["description"]["classes"] == sel["originalClasses"], "Reset restores the original classes")
 
+            # Project theme: paste a globals.css, then use a token that only it defines
+            await panel.get_by_text("Paste CSS instead").click()
+            await panel.get_by_label("Stylesheet text").fill(
+                "@import 'tailwindcss';\n:root{--primary:#000}\n@theme inline {\n  --color-brand: #ff5a1f;\n}")
+            await panel.get_by_role("button", name="Use this CSS").click()
+            await panel.get_by_text("from your stylesheet").wait_for()
+            check(True, "pasted globals.css is read (1 token)")
+            field = panel.get_by_role("combobox", name="Add a class")
+            await field.fill("bg-brand")
+            await field.press("Enter")
+            await page.wait_for_timeout(400)
+            bg = await page.evaluate("getComputedStyle(document.querySelectorAll('[data-slot=card]')[1]).backgroundColor")
+            check(bg == "rgb(255, 90, 31)", f"bg-brand from the imported theme works ({bg})")
+            await panel.get_by_role("button", name="Reset").click()
+            await page.wait_for_timeout(300)
+
+            # Spacing handles: drag the card's top padding handle down 16px (24px -> 40px)
+            handle = await page.evaluate("""() => {
+              const host = document.querySelector('kestrel-hud');
+              const hs = [...host.shadowRoot.querySelectorAll('span.cursor-ns-resize')]
+                .filter((el) => el.className.includes('bg-box-padding'))
+                .map((el) => el.getBoundingClientRect())
+                .sort((a, b) => a.top - b.top);
+              const r = hs[0];
+              return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            }""")
+            await page.screenshot(path=OUT / "6-handles.png")
+            await page.mouse.move(handle["x"], handle["y"])
+            await page.mouse.down()
+            await page.mouse.move(handle["x"], handle["y"] + 8, steps=4)
+            await page.mouse.move(handle["x"], handle["y"] + 17, steps=4)
+            await page.screenshot(path=OUT / "7-dragging.png")
+            await page.mouse.up()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check(sel["box"]["edges"]["padding"]["top"] == 40, f"dragging the top padding handle sets 40px ({sel['box']['edges']['padding']['top']})")
+            check("pt-10" in sel["description"]["classes"], "the drag wrote pt-10 into the classes")
+            check(sel["box"]["edges"]["padding"]["bottom"] == 24, "the other sides are unchanged")
+            await panel.get_by_role("button", name="Reset").click()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check(sel["box"]["edges"]["padding"]["top"] == 24, "Reset undoes the drag")
+
             await page.keyboard.press("Escape")
             await page.keyboard.press("Escape")
             await page.wait_for_timeout(200)
