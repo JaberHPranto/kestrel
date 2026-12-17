@@ -147,5 +147,7 @@ export function useClassEditor(
     toggle,
     replace,
     reset,
+    /** Sets the whole class list at once, e.g. after a type setting changes. */
+    setClasses: commit,
   };
 }

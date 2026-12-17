@@ -25,3 +25,10 @@ export {
   SHADCN_COLOR_TOKENS,
   tokenThemeCss,
 } from "./tokens";
+export type { TypeGroup, TypeOption } from "./typography";
+export {
+  currentTypeClass,
+  setTypeClass,
+  typeGroupOf,
+  typeOptions,
+} from "./typography";

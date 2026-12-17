@@ -51,6 +51,8 @@ export function buildSnapshot(el: Element): ElementSnapshot {
       fontFamily: style.fontFamily,
       fontSize: style.fontSize,
       lineHeight: style.lineHeight,
+      letterSpacing: style.letterSpacing,
+      textAlign: style.textAlign,
       fontWeight: style.fontWeight,
       color: style.color,
       backgroundColor: style.backgroundColor,

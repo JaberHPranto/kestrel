@@ -128,6 +128,21 @@ async def main() -> None:
             sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
             check("p-8" in sel["description"]["classes"] and "p-7" not in sel["description"]["classes"],
                   "the panel's Undo takes back the latest edit (p-7 → p-8)")
+            # Type controls: pick a size, then step it up
+            await panel.get_by_label("Size", exact=True).select_option("text-lg")
+            await page.wait_for_timeout(300)
+            size = await page.evaluate("getComputedStyle(document.querySelectorAll('[data-slot=card]')[1]).fontSize")
+            check(size == "18px", f"the Size menu sets text-lg ({size})")
+            await panel.get_by_role("button", name="Larger size").click()
+            await page.wait_for_timeout(300)
+            sel = (await sw.evaluate(STATE, URL))["res"]["selection"]
+            check("text-xl" in sel["description"]["classes"] and "text-lg" not in sel["description"]["classes"],
+                  "+ steps the size to text-xl in place")
+            await panel.get_by_role("button", name="Center").click()
+            await page.wait_for_timeout(300)
+            align = await page.evaluate("getComputedStyle(document.querySelectorAll('[data-slot=card]')[1]).textAlign")
+            check(align == "center", "Align → Center adds text-center")
+            await panel.screenshot(path=OUT / "11-type.png", full_page=True)
             await panel.get_by_role("button", name="Reset").click()
             await page.wait_for_timeout(300)
             await panel.get_by_role("button", name="shadow-sm", exact=True).click()
@@ -209,6 +224,17 @@ async def main() -> None:
             await page.keyboard.up("Shift")
             await page.keyboard.up("Alt")
             check(alone and not combo, f"Alt alone measures, Alt+Shift doesn't ({alone}, {combo})")
+
+            # Type tool: T, then point at text
+            await page.bring_to_front()
+            await page.keyboard.press("t")
+            h1 = await page.get_by_text("Simple pricing").bounding_box()
+            await page.mouse.move(h1["x"] + 20, h1["y"] + h1["height"] / 2)
+            await page.wait_for_timeout(200)
+            readout = await page.evaluate("() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[data-type-readout]')?.textContent")
+            check(readout is not None and "/" in readout and "#" in readout, f"T shows the type readout ({readout})")
+            await page.screenshot(path=OUT / "12-type-readout.png")
+            await page.keyboard.press("t")
 
             # Notes: N for note mode, click an element, type, Enter
             pins_js = "() => document.querySelector('kestrel-hud').shadowRoot.querySelectorAll('[data-note-pin]').length"

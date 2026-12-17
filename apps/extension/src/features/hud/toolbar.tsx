@@ -77,6 +77,7 @@ interface ToolbarProps {
   onOpenPanel: () => void;
   onToggleNotes: () => void;
   onToggleSpacing: () => void;
+  onToggleType: () => void;
   onUseInspect: () => void;
   showSpacing: boolean;
   tool: Tool;
@@ -90,6 +91,7 @@ export function Toolbar({
   noteCount,
   onToggleNotes,
   onToggleSpacing,
+  onToggleType,
   onUseInspect,
   showSpacing,
   tool,
@@ -140,7 +142,11 @@ export function Toolbar({
         >
           <SpacingIcon />
         </ToolButton>
-        <ToolButton label="Typography" soon>
+        <ToolButton
+          label="Read type (T)"
+          onClick={onToggleType}
+          pressed={tool === "type"}
+        >
           <TypeIcon />
         </ToolButton>
         <ToolButton label="Pick a color" soon>
@@ -151,7 +157,7 @@ export function Toolbar({
         </ToolButton>
         <ToolButton
           badge={noteCount}
-          label="Leave a note for your agent (N)"
+          label="Leave a note for Claude Code (N)"
           onClick={onToggleNotes}
           pressed={tool === "note"}
         >

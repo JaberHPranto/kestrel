@@ -11,8 +11,10 @@ export interface StyleSummary {
   fontSize: string;
   fontWeight: string;
   gap: string;
+  letterSpacing: string;
   lineHeight: string;
   position: string;
+  textAlign: string;
 }
 
 /** A serializable picture of one element, sent from the page to the side panel. */

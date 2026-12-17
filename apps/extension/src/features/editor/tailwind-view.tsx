@@ -15,6 +15,7 @@ import { Section } from "../panel/property-row";
 import { ClassField } from "./class-field";
 import { loadEngine } from "./engine";
 import { ThemeImport } from "./theme-import";
+import { TypeControls } from "./type-controls";
 import { useClassEditor } from "./use-class-editor";
 import { useStoredTheme } from "./use-stored-theme";
 
@@ -196,6 +197,17 @@ export function TailwindView({
           next value, hover a class and use − and +, or press ↑ ↓.
         </p>
       </Section>
+
+      {engine ? (
+        <Section title="Type">
+          <TypeControls
+            applied={editor.applied}
+            engine={engine}
+            onChange={editor.setClasses}
+            styles={snapshot.styles}
+          />
+        </Section>
+      ) : null}
 
       <Section title="From computed styles">
         {suggestions.length > 0 ? (

@@ -14,10 +14,12 @@ import { SpacingHandles } from "../editor/spacing-handles";
 import type { InspectorController } from "../inspector/controller";
 import { BoxOverlay } from "../inspector/overlay/box-overlay";
 import { MeasureOverlay } from "../inspector/overlay/measure-overlay";
+import type { Tool } from "../inspector/store";
 import { useInspectorStore } from "../inspector/store";
 import { NoteComposer } from "../notes/note-composer";
 import { NotePins } from "../notes/note-pins";
 import { Toolbar } from "./toolbar";
+import { TypeReadout } from "./type-readout";
 import { useToolbarDock } from "./use-toolbar-dock";
 
 const PANEL_FALLBACK_HINT =
@@ -34,7 +36,14 @@ function noteHint(count: number, composing: boolean): string {
   return `${notes} on this page. Click another element to add one, or copy them all from the panel's Notes tab.`;
 }
 
-function hintFor(hasSelection: boolean, measuring: boolean): string {
+function hintFor(
+  tool: Tool,
+  hasSelection: boolean,
+  measuring: boolean
+): string {
+  if (tool === "type") {
+    return "Point at text to read its font, size, weight and color. Click to select it, then change it in the panel's Tailwind tab.";
+  }
   if (measuring) {
     return hasSelection
       ? "Point at another element to see the distance."
@@ -68,6 +77,13 @@ export function HudApp({ controller }: { controller: InspectorController }) {
   }, []);
   const close = useCallback(() => controller.setEnabled(false), [controller]);
   const { dock, toggle: moveDock } = useToolbarDock();
+  const toggleType = useCallback(
+    () =>
+      controller.setTool(
+        useInspectorStore.getState().tool === "type" ? "inspect" : "type"
+      ),
+    [controller]
+  );
   const toggleNotes = useCallback(
     () =>
       controller.setTool(
@@ -161,6 +177,9 @@ export function HudApp({ controller }: { controller: InspectorController }) {
           target={hovered.box.border}
         />
       ) : null}
+      {tool === "type" && (hovered ?? selected) ? (
+        <TypeReadout el={(hovered ?? selected)?.el as Element} />
+      ) : null}
       <NotePins notes={notes} onOpen={openNote} />
       {composer?.el.isConnected ? (
         <NoteComposer composer={composer} dock={dock} key={composer.openedAt} />
@@ -171,7 +190,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
           panelHint ??
           (tool === "note"
             ? noteHint(notes.length, composer !== null)
-            : hintFor(selected !== null, measuring))
+            : hintFor(tool, selected !== null, measuring))
         }
         measuring={measuring}
         noteCount={notes.length}
@@ -180,6 +199,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         onOpenPanel={openPanel}
         onToggleNotes={toggleNotes}
         onToggleSpacing={toggleSpacing}
+        onToggleType={toggleType}
         onUseInspect={useInspect}
         showSpacing={showSpacing}
         tool={tool}

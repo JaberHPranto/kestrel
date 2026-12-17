@@ -8,8 +8,11 @@ export interface Target {
   el: Element;
 }
 
-/** What a click on the page does: select an element, or select it and write a note on it. */
-export type Tool = "inspect" | "note";
+/**
+ * What the pointer does: inspect selects, note selects and opens the note box, type shows the
+ * font, size, weight and color of whatever it points at.
+ */
+export type Tool = "inspect" | "note" | "type";
 
 /** The note being written or edited, and the element it is on. */
 export interface Composer {

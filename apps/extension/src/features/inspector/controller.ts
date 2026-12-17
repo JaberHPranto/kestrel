@@ -19,6 +19,9 @@ const SWALLOWED_EVENTS = [
   "contextmenu",
 ] as const;
 
+/** Single keys that switch tools while the inspector is on: N for notes, T for type. */
+const TOOL_KEYS: Record<string, Tool | undefined> = { n: "note", t: "type" };
+
 /** True when a key press is typing into a field, so shortcuts must leave it alone. */
 function isTyping(event: Event): boolean {
   const [target] = event.composedPath();
@@ -151,7 +154,7 @@ export function createInspectorController(
     const { selected, composer, tool } = store.getState();
     if (composer) {
       store.setState({ composer: null });
-    } else if (tool === "note") {
+    } else if (tool !== "inspect") {
       controller.setTool("inspect");
     } else if (selected) {
       controller.select(null);
@@ -210,10 +213,10 @@ export function createInspectorController(
       onEscape(event);
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       onArrow(event);
-    } else if (plainKey && event.key.toLowerCase() === "n") {
+    } else if (plainKey && TOOL_KEYS[event.key.toLowerCase()]) {
       claim(event);
-      const { tool } = store.getState();
-      controller.setTool(tool === "note" ? "inspect" : "note");
+      const wanted = TOOL_KEYS[event.key.toLowerCase()] as Tool;
+      controller.setTool(store.getState().tool === wanted ? "inspect" : wanted);
     }
   };
 

@@ -49,6 +49,8 @@ export default defineWebExtConfig({
 | Parent / first child           | <kbd>↑</kbd> / <kbd>↓</kbd>                                                                                                                    |
 | Clear selection, then turn off | <kbd>Esc</kbd>, <kbd>Esc</kbd>                                                                                                                 |
 | Edit classes                   | Side panel → **Tailwind**: type a class and press Enter; click a class to switch it off                                                        |
+| Change type                    | Side panel → **Tailwind** → **Type**: size, weight, line height, letter spacing, alignment                                                     |
+| Read type on the page          | Press <kbd>T</kbd> (or the T button) and point at text: font, size / line height, weight, color                                                |
 | Try the next value             | Hover a class for **−** / **+**, or focus it and press <kbd>↑</kbd> / <kbd>↓</kbd> (`gap-3` → `gap-4`)                                         |
 | Change padding or margin       | Drag the green (padding) or orange (margin) handles; <kbd>Shift</kbd> for 1px steps                                                            |
 | Show or hide spacing handles   | The spacing button in the toolbar                                                                                                              |
