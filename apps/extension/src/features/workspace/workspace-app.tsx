@@ -2,13 +2,15 @@ import type { ChangeEvent, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KestrelMark } from "../../components/kestrel-mark";
 import { Mascot } from "../../components/mascot";
+import { TagChip } from "../../components/ui/tag";
 import { cn } from "../../lib/cn";
 import type { LibraryEntry } from "../../lib/library-store";
 import { useLibrary } from "../../lib/library-store";
+import { siteColor } from "../../lib/swatch";
 import { DetailSheet } from "./detail-sheet";
 import { HandoffTray } from "./handoff-tray";
 import type { Kind } from "./shared";
-import { countBy, hostOf, KIND_NAMES, matchesQuery, siteColor } from "./shared";
+import { countBy, hostOf, KIND_NAMES, matchesQuery } from "./shared";
 import { SpecimenCard } from "./specimen-card";
 import { useProject } from "./use-project";
 
@@ -156,16 +158,18 @@ function Filters({
       ) : null}
       {tags.length ? (
         <NavGroup title="Tags">
-          {tags.map(([value, count]) => (
-            <FilterLink
-              active={tag === value}
-              count={count}
-              key={value}
-              label={value}
-              onPick={pickTag}
-              value={value}
-            />
-          ))}
+          <div className="flex flex-wrap gap-1.5 px-1.5">
+            {tags.map(([value, count]) => (
+              <TagChip
+                active={tag === value}
+                count={count}
+                key={value}
+                onClick={pickTag}
+                size="md"
+                tag={value}
+              />
+            ))}
+          </div>
         </NavGroup>
       ) : null}
     </nav>
@@ -232,6 +236,10 @@ export function WorkspaceApp() {
   const inProject = all.filter(
     (e) => projectName !== null && e.sent?.project === projectName
   ).length;
+  const allTags = useMemo(
+    () => countBy(all, (e) => e.tags).map(([t]) => t),
+    [all]
+  );
   const selectedEntries = all.filter((e) => selected.has(e.id));
   const open = all.find((e) => e.id === openId) ?? null;
 
@@ -406,6 +414,7 @@ export function WorkspaceApp() {
                     key={entry.id}
                     onOpen={setOpenId}
                     onSelect={toggle}
+                    onTag={pickTag}
                     project={projectName}
                     selected={selected.has(entry.id)}
                   />
@@ -429,6 +438,7 @@ export function WorkspaceApp() {
 
         {open ? (
           <DetailSheet
+            allTags={allTags}
             entry={open}
             onClose={closeDetail}
             onSend={send}

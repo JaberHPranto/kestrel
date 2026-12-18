@@ -1,6 +1,8 @@
 import { useCallback } from "react";
+import { TagChip } from "../../components/ui/tag";
 import { cn } from "../../lib/cn";
 import type { LibraryEntry } from "../../lib/library-store";
+import { siteColor } from "../../lib/swatch";
 import { hostOf, shortDate } from "./shared";
 
 /** The selection handles from the on-page inspector, on a selected card's corners. */
@@ -50,6 +52,8 @@ interface SpecimenCardProps {
   entry: LibraryEntry;
   onOpen: (id: string) => void;
   onSelect: (id: string) => void;
+  /** Clicking a tag filters the board by it. */
+  onTag: (tag: string) => void;
   project: string | null;
   selected: boolean;
 }
@@ -60,6 +64,7 @@ export function SpecimenCard({
   entry,
   onOpen,
   onSelect,
+  onTag,
   project,
   selected,
 }: SpecimenCardProps) {
@@ -118,18 +123,18 @@ export function SpecimenCard({
             type="checkbox"
           />
         </div>
-        <span className="text-slate truncate font-mono text-[11.5px]">
-          {hostOf(entry.source.url)} · {shortDate(entry.createdAt)}
+        <span className="text-slate flex min-w-0 items-center gap-1.5 font-mono text-[11.5px]">
+          <span
+            className="size-2 shrink-0 rounded-[2px]"
+            style={{ background: siteColor(hostOf(entry.source.url)) }}
+          />
+          <span className="truncate">{hostOf(entry.source.url)}</span>
+          <span className="shrink-0">· {shortDate(entry.createdAt)}</span>
         </span>
         {entry.tags.length ? (
-          <span className="flex flex-wrap gap-1 pt-0.5">
+          <span className="flex flex-wrap gap-1 pt-1">
             {entry.tags.map((tag) => (
-              <span
-                className="bg-mist rounded-full px-1.75 py-px text-[11px]"
-                key={tag}
-              >
-                {tag}
-              </span>
+              <TagChip key={tag} onClick={onTag} tag={tag} />
             ))}
           </span>
         ) : null}

@@ -408,21 +408,39 @@ async def main() -> None:
 
             # Library tab: everything saved, with filters
             await panel.get_by_role("tab", name="Library", exact=True).click()
-            await panel.get_by_text("Library (4)").wait_for()
+            await panel.get_by_role("button", name="All 4").wait_for()
             check(await panel.get_by_role("button", name="Open workspace").count() == 1,
                   "the Library tab lists saved items and links to the workspace")
-            await panel.get_by_role("tab", name="SVGs", exact=True).click()
+            await panel.get_by_role("button", name="SVGs 1").click()
             check(await panel.get_by_role("button", name="Copy SVG", exact=True).count() == 1 and await panel.get_by_role("button", name="Copy JSX", exact=True).count() == 0, "the SVG filter shows only the saved SVG")
-            await panel.get_by_role("tab", name="All", exact=True).click()
+            await panel.get_by_role("button", name="All 4").click()
+            # Open a row and tag it with the chip editor
+            await panel.get_by_role("button", name='Edit Card "Team $79 Contact sales"').click()
+            tag_box = panel.get_by_label('Tags for Card "Team $79 Contact sales"')
+            await tag_box.fill("pricing")
+            await tag_box.press("Enter")
+            await tag_box.fill("card,")
+            await panel.get_by_role("button", name="Remove tag card").wait_for()
+            check(await panel.get_by_role("button", name="Remove tag pricing").count() == 1,
+                  "the chip editor adds tags with Enter and with a comma")
+            await panel.wait_for_timeout(300)
+            await panel.screenshot(path=OUT / "16-library.png", full_page=True)
+            await panel.get_by_role("button", name='Close Card "Team $79 Contact sales"').click()
+            await panel.get_by_role("button", name="pricing", exact=True).first.click()
+            check(await panel.get_by_role("button", name="Copy JSX", exact=True).count() == 1,
+                  "clicking a tag filters the library by it")
+            await panel.get_by_role("button", name="Remove tag pricing").click()
 
             # Workspace: open an item, read its PROMPT.md, download the references as a .zip
             ws = await ctx.new_page()
             await ws.set_viewport_size({"width": 1400, "height": 900})
             await ws.goto(f"chrome-extension://{ext_id}/workspace.html")
             await ws.get_by_text("4 references").wait_for()
+            check(await ws.get_by_role("navigation", name="Filters").get_by_role("button", name="pricing").count() == 1,
+                  "the workspace lists the new tag as a filter chip")
             await ws.get_by_role("button", name='Card "Team $79 Contact sales"').click()
             await ws.get_by_label("Note for Claude Code").fill("Use our Card component")
-            await ws.get_by_label("Tags").click()
+            await ws.get_by_label("Tags", exact=True).click()
             await ws.wait_for_timeout(300)
             prompt_md = await ws.locator("pre").last.inner_text()
             check(prompt_md.startswith('# Build: Card "Team $79 Contact sales"') and "Note: Use our Card component" in prompt_md

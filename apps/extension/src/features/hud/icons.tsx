@@ -86,3 +86,36 @@ export const DockIcon = ({ up, ...p }: IconProps & { up: boolean }) => (
     <path d={up ? "M12 20V9M8 13l4-4 4 4" : "M12 4v11M8 11l4 4 4-4"} />
   </svg>
 );
+export const CheckIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+export const ChevronIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+export const ExternalIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </svg>
+);
+export const ImageIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <rect height="16" rx="2" width="18" x="3" y="4" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="m21 16-5-5-9 9" />
+  </svg>
+);
+export const DownloadIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+  </svg>
+);
+export const SearchIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);

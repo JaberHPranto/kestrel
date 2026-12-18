@@ -6,7 +6,8 @@
 
 @theme {
   --font-sans:
-    "Kestrel Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    "Kestrel Sans", "Instrument Sans", Inter, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono:
     "Kestrel Mono", "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
 

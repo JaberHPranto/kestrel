@@ -38,24 +38,6 @@ export const longDate = (time: number) =>
     minute: "2-digit",
   });
 
-/** Each site gets a steady color chip, so its items are easy to spot across the board. */
-const SITE_COLORS = [
-  "#7C5CFF",
-  "#E8743B",
-  "#22A05A",
-  "#2F5BFF",
-  "#D6457A",
-  "#0E9AA7",
-  "#B8860B",
-];
-export function siteColor(host: string): string {
-  let hash = 0;
-  for (const char of host) {
-    hash = (hash * 31 + char.charCodeAt(0)) % 9973;
-  }
-  return SITE_COLORS[hash % SITE_COLORS.length] ?? "#5D6673";
-}
-
 export function matchesQuery(entry: LibraryEntry, query: string) {
   const text = [
     entry.title,

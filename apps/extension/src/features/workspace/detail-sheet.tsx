@@ -8,6 +8,7 @@ import {
 import type { ChangeEvent, FocusEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
+import { TagInput } from "../../components/ui/tag";
 import { cn } from "../../lib/cn";
 import type {
   EntryPatch,
@@ -17,8 +18,6 @@ import type {
 import { deleteItem, loadItem, updateItem } from "../../lib/library-store";
 import { toReference } from "../../lib/reference-export";
 import { copyImage, hostOf, KIND_ONE, longDate } from "./shared";
-
-const TAG_SEPARATOR = /\s*,\s*/u;
 
 type CodeView = "prompt" | "jsx" | "svg";
 
@@ -82,6 +81,8 @@ function Measured({
 }
 
 interface DetailSheetProps {
+  /** Every tag in the library, offered while typing. */
+  allTags: readonly string[];
   entry: LibraryEntry;
   onClose: () => void;
   onSend: (ids: string[]) => void;
@@ -90,6 +91,7 @@ interface DetailSheetProps {
 
 /** One reference as a spec sheet: picture with its size, your note, and what Claude Code gets. */
 export function DetailSheet({
+  allTags,
   entry,
   onClose,
   onSend,
@@ -128,14 +130,13 @@ export function DetailSheet({
     },
     [entry.title, save]
   );
+  const [tags, setTags] = useState<string[]>(entry.tags);
   const onTags = useCallback(
-    (event: FocusEvent<HTMLInputElement>) => {
-      const tags = event.target.value.split(TAG_SEPARATOR).filter(Boolean);
-      if (tags.join(",") !== entry.tags.join(",")) {
-        save({ tags });
-      }
+    (next: string[]) => {
+      setTags(next);
+      save({ tags: next });
     },
-    [entry.tags, save]
+    [save]
   );
   const onNote = useCallback(
     (event: FocusEvent<HTMLTextAreaElement>) => {
@@ -249,16 +250,15 @@ export function DetailSheet({
           placeholder="What to keep or change, e.g. use our Card and make the price bigger"
         />
       </label>
-      <label className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <span className="text-slate text-xs">Tags</span>
-        <input
-          className="bg-mist h-8.5 rounded-[9px] px-2.75 text-[13px] outline-none focus:shadow-[0_0_0_1.5px_var(--color-ultramarine)]"
-          defaultValue={entry.tags.join(", ")}
-          onBlur={onTags}
-          onChange={keep}
-          placeholder="pricing, card, dark"
+        <TagInput
+          label="Tags"
+          onChange={onTags}
+          suggestions={allTags}
+          tags={tags}
         />
-      </label>
+      </div>
 
       <div className="flex flex-col gap-2">
         <span className="text-slate text-xs">Claude Code gets this folder</span>
