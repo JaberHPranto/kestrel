@@ -51,6 +51,35 @@ If TypeScript says it `Cannot find module '@kestrel/source/vite'`, check that `p
 in your Kestrel clone (the package's `dist/` is built, not checked in), then restart the editor's
 TypeScript server. Older `tsconfig` files with `"moduleResolution": "node"` are covered too.
 
+## In a shared repo
+
+The `link:` install only works on your machine, so don't commit it. Load the plugin from an
+environment variable instead: teammates without it get exactly the config they have today.
+
+```ts
+// vite.config.ts
+import { pathToFileURL } from "node:url";
+import { defineConfig, type PluginOption } from "vite";
+
+// Optional Kestrel source stamps (dev server only, no effect unless KESTREL_SOURCE is set).
+// Opt in: export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+// Agents: leave as is; don't add @kestrel/source to package.json.
+const kestrelPath = process.env.KESTREL_SOURCE;
+const kestrel: PluginOption = kestrelPath
+  ? (await import(pathToFileURL(kestrelPath).href)).kestrelSource()
+  : null;
+
+export default defineConfig({
+  plugins: [kestrel /* , …your plugins */],
+});
+```
+
+Then, in your shell profile:
+
+```sh
+export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+```
+
 ## Next.js with Turbopack (the default in Next 16)
 
 ```js

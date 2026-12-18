@@ -10,15 +10,14 @@
 A Chrome extension for frontend work in Tailwind and shadcn: inspect any element, edit it in Tailwind,
 and hand the change to your coding agent.
 
-**Status:** Phase 1 (inspect and Tailwind) is done. The on-page inspector works (hover, select, box-model overlay,
-Alt to measure, arrow keys to walk the DOM), and the side panel's **Tailwind** tab edits the selected
-element's classes live: autocomplete from Tailwind's own class list, your page's shadcn tokens
-(`bg-primary`, `rounded-lg`), switch classes off and on, suggestions built from computed styles, and a
-diff to copy. Drag handles on the page change padding and margin and write the matching Tailwind
-classes, and you can import your own `globals.css` so custom tokens work too. Phase 2 is done: notes on
-elements that you copy into Claude Code as one prompt, with source lines from `@kestrel/source`. Phase 3
-adds typography controls, a color picker, the page's colors and fonts, and yoink with a saved library.
-AI design feedback comes next (see [Roadmap](#roadmap)).
+**Status:** Phases 1–3 are done; AI design feedback is next (see [Roadmap](#roadmap)).
+
+- **Inspect and edit:** box model, distances and the element's Tailwind classes, edited live with autocomplete,
+  your shadcn tokens, spacing handles, typography controls and undo.
+- **Hand work to Claude Code:** notes on elements, **Copy for Claude Code** on any element, and source lines from
+  `@kestrel/source` so the agent opens the right file and line.
+- **Yoink and keep:** colors, fonts and SVGs from any page, elements as JSX and pictures, a library with tags, and a
+  workspace that sends saved items into your project as reference folders.
 
 ## Try it
 
@@ -63,6 +62,7 @@ export default defineWebExtConfig({
 | See the page's colors, fonts and SVGs | Side panel → **Page**: every color with its token or Tailwind name, every font with its weights and sizes, **Copy as @theme**, and the page's SVGs to copy or save                                                                                                                                                                                                                                                                                                                   |
 | Yoink an element                      | Press <kbd>Y</kbd> (or the crop button) and click an element: **Copy JSX**, **Copy image**, **Copy SVG**, or **Save to library**. <kbd>↑</kbd> steps out to the parent                                                                                                                                                                                                                                                                                                               |
 | Your library                          | Side panel → **Library**: everything you saved, from any site, with its size, site and tags. Search, filter by kind, click a tag to filter by it, and open a row to edit its title, tags and note. **Open workspace** for the full view                                                                                                                                                                                                                                              |
+| The workspace                         | Side panel → Library → **Open workspace**: every saved item on one board, filtered by kind, site and tag. Click a card for its size, note and the files Claude Code will get; tick cards to send or zip several at once                                                                                                                                                                                                                                                              |
 | Hand saved items to Claude Code       | Open an item (side panel → Library, or the workspace) → **Hand to Claude Code**. **Send to project** writes `.kestrel/references/<item>/` (picture, original code, `PROMPT.md`) into your project and copies one line to paste into Claude Code; you pick the folder once. **Copy prompt + picture** needs no folder: paste the text into Claude Code, then press Ctrl+V (Alt+V on Windows) to attach the picture. In the workspace, tick several cards to send or zip them together |
 | Leave notes for Claude Code           | Press <kbd>N</kbd> (or the note button), click an element, write what should change, press <kbd>Enter</kbd>                                                                                                                                                                                                                                                                                                                                                                          |
 | Hand the notes to Claude Code         | Side panel → **Notes** → **Copy for Claude Code**, then paste. Class changes you made are included even without a note                                                                                                                                                                                                                                                                                                                                                               |
@@ -70,7 +70,9 @@ export default defineWebExtConfig({
 
 ### Point notes at source lines (optional)
 
-Add [`@kestrel/source`](packages/source/README.md) to your app's dev build (Vite or Next.js). Each element then carries its file and line, which shows in the Inspect tab and goes into every note, so Claude Code opens the right line instead of searching.
+Add [`@kestrel/source`](packages/source/README.md) to your app's dev build (Vite or Next.js). Each element then carries its file and line, which shows in the Inspect tab and goes into notes and **Copy for Claude Code**, so Claude Code opens the right line instead of searching.
+
+In a shared repo, load it only for yourself: [opt in with `KESTREL_SOURCE`](packages/source/README.md#in-a-shared-repo), so teammates' installs and builds don't change.
 
 Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 
@@ -78,12 +80,15 @@ Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access 
 
 ```
 apps/extension/            WXT + React 19 + Tailwind v4
-  src/entrypoints/         background, content (on-page HUD), sidepanel, popup
-  src/features/            inspector · hud · panel · popup — one folder per domain
-  src/components/          mark, mascot, ui primitives
-  src/lib/                 messaging protocol, snapshot types, brand constants
+  src/entrypoints/         background, content (on-page HUD), sidepanel, popup, workspace
+  src/features/            one folder per domain:
+                           inspector · hud · panel · popup · editor · notes · color
+                           yoink · assets (page tab, library) · workspace · handoff
+  src/components/          mark, mascot, ui primitives (button, tabs, tags)
+  src/lib/                 messaging, snapshot types, library and notes stores, project
+                           hand-off, colors, brand constants
   src/styles/              theme.css (design tokens, all px), content.css, extension-page.css
-packages/inspector-core/   box model, element description, distances — pure, unit-tested
+packages/inspector-core/   box model, element description, notes and reference prompts — pure, unit-tested
 packages/tw-engine/        Tailwind engine: compile, autocomplete, CSS → Tailwind, stepping — pure, unit-tested
 packages/source/           dev-only JSX source stamps for Vite and Next.js (data-kestrel-src)
 scripts/smoke/             browser smoke test (Playwright + Chrome for Testing)
