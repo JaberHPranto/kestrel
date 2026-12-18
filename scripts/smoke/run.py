@@ -368,27 +368,57 @@ async def main() -> None:
             await page.keyboard.press("Escape")
             await page.keyboard.press("Escape")
 
-            # Assets: the page's colors and fonts
-            await panel.get_by_role("tab", name="Assets").click()
+            # Page tab: the page's colors, fonts and SVGs
+            await panel.get_by_role("tab", name="Page", exact=True).click()
             await panel.get_by_text("Copy as @theme").wait_for()
             colors = await panel.get_by_text("Colors (").inner_text()
-            check(int(colors.split("(")[1].rstrip(")")) >= 4, f"the Assets tab lists the page's colors ({colors})")
+            check(int(colors.split("(")[1].rstrip(")")) >= 4, f"the Page tab lists the page's colors ({colors})")
             check(await panel.get_by_text("zinc-200 · border").count() == 1,
                   "page colors are named after the nearest Tailwind color")
             check(await panel.get_by_text("primary · text, bg").count() == 1,
                   "a color that matches a page token is named after the token")
-            check(await panel.get_by_text("Library (2)").count() == 1 and await panel.get_by_text('Card "Team').count() == 0,
-                  "the saved card is in the library")
+            check(await panel.get_by_text("Fonts (").count() == 1 and await panel.get_by_text("Sizes ").count() > 0,
+                  "the Page tab lists fonts with their sizes")
             check(await panel.get_by_text("SVGs on this page (1)").count() == 1, "the page's SVG is listed")
             await panel.get_by_role("button", name="Save SVG 1 to the library").click()
+            await panel.get_by_text("Saved", exact=True).wait_for()
+            await panel.wait_for_timeout(300)
+            await panel.screenshot(path=OUT / "13-page.png", full_page=True)
+
+            # Library tab: everything saved, with filters
+            await panel.get_by_role("tab", name="Library", exact=True).click()
             await panel.get_by_text("Library (3)").wait_for()
+            check(await panel.get_by_role("button", name="Open workspace").count() == 1,
+                  "the Library tab lists saved items and links to the workspace")
             await panel.get_by_role("tab", name="SVGs", exact=True).click()
             check(await panel.get_by_role("button", name="Copy SVG", exact=True).count() == 1 and await panel.get_by_role("button", name="Copy JSX", exact=True).count() == 0, "the SVG filter shows only the saved SVG")
             await panel.get_by_role("tab", name="All", exact=True).click()
-            check(await panel.get_by_text("Fonts (").count() == 1 and await panel.get_by_text("Sizes ").count() > 0,
-                  "the Assets tab lists fonts with their sizes")
-            await panel.wait_for_timeout(300)
-            await panel.screenshot(path=OUT / "13-assets.png", full_page=True)
+
+            # Workspace: open an item, read its PROMPT.md, download the references as a .zip
+            ws = await ctx.new_page()
+            await ws.set_viewport_size({"width": 1400, "height": 900})
+            await ws.goto(f"chrome-extension://{ext_id}/workspace.html")
+            await ws.get_by_text("3 items").wait_for()
+            await ws.get_by_text('Card "Team $79 Contact sales"').click()
+            await ws.get_by_label("Note for Claude Code").fill("Use our Card component")
+            await ws.get_by_label("Tags").click()
+            await ws.wait_for_timeout(300)
+            prompt_md = await ws.locator("pre").inner_text()
+            check(prompt_md.startswith('# Build: Card "Team $79 Contact sales"') and "Note: Use our Card component" in prompt_md
+                  and "`reference.png`" in prompt_md, "the workspace shows the item's PROMPT.md with its note")
+            async with ws.expect_download() as info:
+                await ws.get_by_role("button", name="Download .zip").click()
+            zip_path = OUT / "references.zip"
+            await (await info.value).save_as(zip_path)
+            import zipfile
+            names = sorted(zipfile.ZipFile(zip_path).namelist())
+            folder = [n for n in names if n.endswith("/PROMPT.md")][0].rsplit("/", 1)[0]
+            check(folder.startswith(".kestrel/references/card-team-79-contact-sales-")
+                  and {f"{folder}/reference.png", f"{folder}/original.jsx", ".kestrel/.gitignore"} <= set(names),
+                  f"the .zip holds .kestrel/references/<item>/ with picture, code and prompt ({len(names)} files)")
+            await ws.screenshot(path=OUT / "17-workspace.png")
+            await ws.close()
+            await page.bring_to_front()
 
             # A bottom bar in the page's top layer (like an app shell's tab bar) must not cover the HUD
             covered_js = """() => {

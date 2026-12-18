@@ -16,12 +16,13 @@ import { NotesView } from "../notes/notes-view";
 import { EmptyState } from "./empty-state";
 import { InspectView } from "./inspect-view";
 
-type PanelTab = "inspect" | "tailwind" | "assets" | "notes";
+type PanelTab = "inspect" | "tailwind" | "page" | "library" | "notes";
 
 const TABS: readonly TabItem<PanelTab>[] = [
   { value: "inspect", label: "Inspect" },
   { value: "tailwind", label: "Tailwind" },
-  { value: "assets", label: "Assets" },
+  { value: "page", label: "Page" },
+  { value: "library", label: "Library" },
   { value: "notes", label: "Notes" },
 ];
 
@@ -166,26 +167,23 @@ export function SidePanelApp() {
               : "Start the inspector, then click an element on the page."}
           </EmptyState>
         ) : null}
-        {tab === "assets" ? (
+        {tab === "page" && state.enabled ? (
           <>
-            <Library />
-            {state.enabled ? (
-              <>
-                <PageSvgList tabId={tabId} />
-                <PageStyles tabId={tabId} />
-              </>
-            ) : (
-              <EmptyState
-                action={startButton}
-                mascot="capturing"
-                title="Colors, fonts and SVGs"
-              >
-                Start the inspector to see this page's colors, fonts and SVGs.
-                Press Y on the page to save elements to your library.
-              </EmptyState>
-            )}
+            <PageSvgList tabId={tabId} />
+            <PageStyles tabId={tabId} />
           </>
         ) : null}
+        {tab === "page" && !state.enabled ? (
+          <EmptyState
+            action={startButton}
+            mascot="capturing"
+            title="Colors, fonts and SVGs"
+          >
+            Start the inspector to see every color, font and SVG this page uses.
+            Press C on the page to pick a color.
+          </EmptyState>
+        ) : null}
+        {tab === "library" ? <Library /> : null}
         {tab === "notes" ? (
           <NotesView
             onStartNotes={startNotes}

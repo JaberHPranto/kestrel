@@ -20,4 +20,12 @@ export {
   right,
   toRect,
 } from "./rect";
+export type { ReferenceItem, ReferenceKind } from "./reference";
+export {
+  REFERENCES_DIR,
+  referenceFiles,
+  referencePrompt,
+  referenceSlug,
+  referencesRequest,
+} from "./reference";
 export type { BoxModel, Edges, Measurement, Rect } from "./types";

@@ -1,5 +1,6 @@
 import type { ChangeEvent, FocusEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { browser } from "wxt/browser";
 import { Button } from "../../components/ui/button";
 import type { TabItem } from "../../components/ui/segmented-tabs";
 import { SegmentedTabs } from "../../components/ui/segmented-tabs";
@@ -11,7 +12,7 @@ import {
   updateItem,
   useLibrary,
 } from "../../lib/library-store";
-import { Section } from "../panel/property-row";
+import { EmptyState } from "../panel/empty-state";
 
 type Filter = "all" | LibraryKind;
 
@@ -249,6 +250,12 @@ function LibraryCard({ entry }: { entry: LibraryEntry }) {
   );
 }
 
+const openWorkspace = () => {
+  browser.tabs
+    .create({ url: browser.runtime.getURL("/workspace.html") })
+    .catch(() => undefined);
+};
+
 /** Everything you've saved from any site, newest first, with search and filters. */
 export function Library() {
   const entries = useLibrary();
@@ -271,20 +278,24 @@ export function Library() {
   }
   if (entries.length === 0) {
     return (
-      <Section title="Library">
-        <p className="text-slate m-0 text-xs">
-          Press Y on a page and click an element to save it here, with a
-          picture, its JSX, and where it came from. SVGs below can be saved too.
-        </p>
-      </Section>
+      <EmptyState mascot="capturing" title="Your library">
+        Press Y on a page and click an element to save it here, with a picture,
+        its code and where it came from. The Page tab lists SVGs you can save
+        too.
+      </EmptyState>
     );
   }
   return (
     <section className="flex flex-col shadow-[inset_0_-1px_0_var(--color-hairline-soft)]">
       <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-2">
-        <h2 className="m-0 text-sm font-semibold">
-          Library ({entries.length})
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="m-0 text-sm font-semibold">
+            Library ({entries.length})
+          </h2>
+          <Button onClick={openWorkspace} size="sm" variant="secondary">
+            Open workspace
+          </Button>
+        </div>
         <SegmentedTabs
           items={FILTERS}
           label="Library filter"
