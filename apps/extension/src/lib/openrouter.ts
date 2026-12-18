@@ -174,6 +174,83 @@ export async function resolveModel(settings: AiSettings): Promise<string> {
 }
 
 const REVIEW_TIMEOUT_MS = 120_000;
+/** Room for the answer, plus a little thinking for models that always reason first. */
+const MAX_TOKENS = 8000;
+
+interface ChatMessage {
+  content?: string | { text?: string; type?: string }[] | null;
+}
+
+interface ChatReply {
+  choices?: { finish_reason?: string | null; message?: ChatMessage }[];
+  error?: { message?: string };
+}
+
+/** The answer's text, whether a provider sends it as a string or as text parts. */
+function textOf(message: ChatMessage | undefined): string {
+  const content = message?.content;
+  if (typeof content === "string") {
+    return content.trim();
+  }
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => (typeof part.text === "string" ? part.text : ""))
+      .join("")
+      .trim();
+  }
+  return "";
+}
+
+/**
+ * One call to the model. `structured` asks for the JSON schema and, so the request isn't sent to
+ * a provider that would ignore it, only to providers that support it.
+ */
+async function askModel(
+  apiKey: string,
+  model: string,
+  messages: unknown[],
+  structured: boolean,
+  signal: AbortSignal
+): Promise<{ finish: string; reply: string }> {
+  const response = await fetch(`${API}/chat/completions`, {
+    method: "POST",
+    headers: headers(apiKey),
+    signal,
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature: 0.3,
+      max_tokens: MAX_TOKENS,
+      // Models that think before answering: keep it short, and leave the thinking out of the reply.
+      reasoning: { effort: "low", exclude: true },
+      ...(structured
+        ? {
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "design_review",
+                strict: true,
+                schema: CRITIQUE_SCHEMA,
+              },
+            },
+            provider: { require_parameters: true },
+          }
+        : {}),
+    }),
+  });
+  if (!response.ok) {
+    throw Object.assign(await failure(response), { status: response.status });
+  }
+  const body = (await response.json()) as ChatReply;
+  if (body.error?.message) {
+    throw new Error(body.error.message);
+  }
+  const choice = body.choices?.[0];
+  return {
+    reply: textOf(choice?.message),
+    finish: choice?.finish_reason ?? "",
+  };
+}
 
 /** Asks the model for a design review of one collected area. */
 export async function reviewDesign(
@@ -183,51 +260,54 @@ export async function reviewDesign(
   signal: AbortSignal
 ): Promise<{ critique: Critique; model: string }> {
   const model = await resolveModel(settings);
-  const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
-  const response = await fetch(`${API}/chat/completions`, {
-    method: "POST",
-    headers: headers(settings.apiKey),
-    signal: AbortSignal.any([signal, timeout]),
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      max_tokens: 4000,
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "design_review",
-          strict: true,
-          schema: CRITIQUE_SCHEMA,
-        },
-      },
-      messages: [
-        { role: "system", content: CRITIQUE_SYSTEM },
-        {
-          role: "user",
-          content: [
-            { type: "image_url", image_url: { url: image } },
-            { type: "text", text: critiquePrompt(request) },
-          ],
-        },
+  const combined = AbortSignal.any([
+    signal,
+    AbortSignal.timeout(REVIEW_TIMEOUT_MS),
+  ]);
+  const messages = [
+    { role: "system", content: CRITIQUE_SYSTEM },
+    {
+      role: "user",
+      content: [
+        { type: "image_url", image_url: { url: image } },
+        { type: "text", text: critiquePrompt(request) },
       ],
-    }),
-  });
-  if (!response.ok) {
-    throw await failure(response);
-  }
-  const body = (await response.json()) as {
-    choices?: { message?: { content?: string | null } }[];
-    error?: { message?: string };
-  };
-  if (body.error?.message) {
-    throw new Error(body.error.message);
-  }
-  const reply = body.choices?.[0]?.message?.content ?? "";
-  if (!reply) {
-    throw new Error("The model sent back an empty answer. Try again.");
-  }
+    },
+  ];
   const refs = request.elements.map((e) => e.ref);
-  return { critique: parseCritique(reply, refs), model };
+
+  // First with the schema. Many models and providers can't do it (no provider for these
+  // parameters, an empty answer, or JSON that doesn't parse): then ask again in plain JSON.
+  let last = { finish: "", reply: "" };
+  try {
+    last = await askModel(settings.apiKey, model, messages, true, combined);
+    if (last.reply) {
+      return { critique: parseCritique(last.reply, refs), model };
+    }
+  } catch (error) {
+    const { status } = error as { status?: number };
+    const fatal =
+      isAbort(error) || status === 401 || status === 402 || status === 429;
+    if (fatal) {
+      throw error;
+    }
+  }
+  last = await askModel(settings.apiKey, model, messages, false, combined);
+  if (!last.reply) {
+    throw new Error(
+      last.finish === "length"
+        ? `${model} ran out of room before it answered. Pick another model in Settings.`
+        : `${model} sent back an empty answer. Try again, or pick another model in Settings.`
+    );
+  }
+  try {
+    return { critique: parseCritique(last.reply, refs), model };
+  } catch (error) {
+    throw new Error(
+      `${model} didn't answer in the format Kestrel reads. Pick another model in Settings; Claude, GPT and Gemini models do this well.`,
+      { cause: error }
+    );
+  }
 }
 
 /** Last error message from a failed call, for showing; aborts are not errors. */

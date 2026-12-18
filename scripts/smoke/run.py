@@ -535,7 +535,12 @@ async def main() -> None:
                     ]})
                 else:
                     body = json.loads(req.post_data or "{}")
+                    sent.setdefault("bodies", []).append(body)
                     sent["body"] = body
+                    if "response_format" in body:
+                        # Like a model that can't do structured output: an empty answer.
+                        await route.fulfill(json={"choices": [{"message": {"content": ""}, "finish_reason": "stop"}]})
+                        return
                     text = next(part["text"] for part in body["messages"][1]["content"] if part["type"] == "text")
                     import re as _re
                     button = _re.search(r'(e\d+) <button> \(Button\) "Get started"', text)
@@ -569,8 +574,12 @@ async def main() -> None:
             parts = body["messages"][1]["content"]
             image = next(p["image_url"]["url"] for p in parts if p["type"] == "image_url")
             text = next(p["text"] for p in parts if p["type"] == "text")
-            check(body["model"] == "anthropic/claude-sonnet-test" and body["response_format"]["type"] == "json_schema",
-                  "the review uses the newest Claude Sonnet that takes pictures, with structured output")
+            first, retry = sent["bodies"][0], sent["bodies"][-1]
+            check(first["model"] == "anthropic/claude-sonnet-test" and first["response_format"]["type"] == "json_schema"
+                  and first["provider"]["require_parameters"] is True,
+                  "the review asks the newest Claude Sonnet that takes pictures for structured output first")
+            check(len(sent["bodies"]) == 2 and "response_format" not in retry,
+                  "an empty structured answer is retried as plain JSON, and text parts are read")
             check(image.startswith("data:image/jpeg") and len(image) > 5000 and '"Get started"' in text
                   and "They asked you to look at: the button feels small" in text and "(Card)" in text,
                   f"the model gets a picture of the area and its measured elements ({len(image)} chars)")
