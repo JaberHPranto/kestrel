@@ -423,6 +423,20 @@ async def main() -> None:
             await panel.get_by_role("button", name="Remove tag card").wait_for()
             check(await panel.get_by_role("button", name="Remove tag pricing").count() == 1,
                   "the chip editor adds tags with Enter and with a comma")
+            # Hand-off without a project folder: prompt and picture on the clipboard together
+            await panel.get_by_role("button", name="Copy prompt + picture").click()
+            await panel.get_by_text("then press Ctrl+V to attach the picture").wait_for()
+            await page.bring_to_front()
+            clip = await page.evaluate("""async () => {
+                const [item] = await navigator.clipboard.read();
+                const text = await (await item.getType("text/plain")).text();
+                const png = item.types.includes("image/png") ? (await item.getType("image/png")).size : 0;
+                return { types: item.types, text, png };
+            }""")
+            check("image/png" in clip["types"] and clip["png"] > 1000 and "```jsx" in clip["text"]
+                  and "Contact sales" in clip["text"] and "original.jsx" not in clip["text"],
+                  f"Copy prompt + picture puts the prompt with its code and the PNG on the clipboard ({clip['types']}, {clip['png']} bytes)")
+            await panel.bring_to_front()
             await panel.wait_for_timeout(300)
             await panel.screenshot(path=OUT / "16-library.png", full_page=True)
             await panel.get_by_role("button", name='Close Card "Team $79 Contact sales"').click()

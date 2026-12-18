@@ -7,12 +7,12 @@ import { cn } from "../../lib/cn";
 import type { LibraryEntry } from "../../lib/library-store";
 import { useLibrary } from "../../lib/library-store";
 import { siteColor } from "../../lib/swatch";
+import { useProject } from "../../lib/use-project";
 import { DetailSheet } from "./detail-sheet";
 import { HandoffTray } from "./handoff-tray";
 import type { Kind } from "./shared";
 import { countBy, hostOf, KIND_NAMES, matchesQuery } from "./shared";
 import { SpecimenCard } from "./specimen-card";
-import { useProject } from "./use-project";
 
 const TOAST_MS = 6000;
 
@@ -443,6 +443,7 @@ export function WorkspaceApp() {
             onClose={closeDetail}
             onSend={send}
             onToast={setToast}
+            project={projectName}
           />
         ) : null}
       </div>

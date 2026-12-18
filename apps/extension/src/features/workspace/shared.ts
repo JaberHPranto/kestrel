@@ -73,12 +73,3 @@ export async function copyImage(image: string) {
   const blob = await (await fetch(image)).blob();
   await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
 }
-
-export function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}

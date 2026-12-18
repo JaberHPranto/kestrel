@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReferenceItem } from "./reference";
 import {
+  referenceClipboardPrompt,
   referenceFiles,
   referencePrompt,
   referenceSlug,
@@ -71,6 +72,28 @@ describe("referencePrompt", () => {
     const prompt = referencePrompt(icon);
     expect(prompt).not.toContain("Note:");
     expect(prompt).toContain("- `icon.svg`: the icon itself.");
+    expect(prompt).toContain(
+      "Add this icon the way this project handles icons"
+    );
+  });
+});
+
+describe("referenceClipboardPrompt", () => {
+  it("inlines the markup and asks for the attached picture, with no files to find", () => {
+    const prompt = referenceClipboardPrompt(card);
+    expect(prompt).toContain('# Build: Card "Team $79 Contact sales"');
+    expect(prompt).toContain("Note: Like the button weight");
+    expect(prompt).toContain("The image attached to this message");
+    expect(prompt).toContain('```jsx\n<div className="card">…</div>\n```');
+    expect(prompt).not.toContain("original.jsx");
+    expect(prompt).not.toContain("reference.png");
+    expect(prompt).toContain("Build this as a component in this project.");
+  });
+
+  it("inlines an icon and doesn't mention a picture it doesn't have", () => {
+    const prompt = referenceClipboardPrompt(icon);
+    expect(prompt).toContain("```svg\n<svg/>\n```");
+    expect(prompt).not.toContain("image attached");
     expect(prompt).toContain(
       "Add this icon the way this project handles icons"
     );

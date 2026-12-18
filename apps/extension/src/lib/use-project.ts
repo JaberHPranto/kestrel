@@ -1,15 +1,15 @@
 import { referencesRequest } from "@kestrel/inspector-core";
 import { useCallback, useEffect, useState } from "react";
-import { BRAND_NAME } from "../../lib/brand";
-import type { LibraryItem } from "../../lib/library-store";
-import { loadItem, updateItems } from "../../lib/library-store";
+import { BRAND_NAME } from "./brand";
+import { downloadBlob } from "./download";
+import type { LibraryItem } from "./library-store";
+import { loadItem, updateItems } from "./library-store";
 import {
   chooseProjectFolder,
   savedProjectFolder,
   writeReferences,
   zipReferences,
-} from "../../lib/reference-export";
-import { download } from "./shared";
+} from "./reference-export";
 
 async function loadAll(ids: readonly string[]): Promise<LibraryItem[]> {
   const items = await Promise.all(ids.map(loadItem));
@@ -61,7 +61,7 @@ export function useProject(onToast: (message: string) => void) {
       const count =
         items.length === 1 ? "1 reference" : `${items.length} references`;
       onToast(
-        `Sent ${count} to ${target.name}. The request is copied: paste it into Claude Code.`
+        `Sent ${count} to ${target.name}. Paste into Claude Code: the request is on your clipboard.`
       );
       return true;
     },
@@ -71,7 +71,7 @@ export function useProject(onToast: (message: string) => void) {
   const zip = useCallback(
     async (ids: readonly string[]) => {
       const items = await loadAll(ids);
-      download(await zipReferences(items), "kestrel-references.zip");
+      downloadBlob(await zipReferences(items), "kestrel-references.zip");
       await navigator.clipboard
         .writeText(referencesRequest(items))
         .catch(() => undefined);

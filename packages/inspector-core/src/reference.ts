@@ -67,8 +67,14 @@ const formatDate = (time: number) =>
     year: "numeric",
   });
 
-/** The PROMPT.md for one item. */
-export function referencePrompt(item: ReferenceItem): string {
+const WHAT_TO_DO: Record<"icon" | "component", string> = {
+  icon: "Add this icon the way this project handles icons (an icon component, or next to the icons it already has). Keep `currentColor` and a `viewBox`, and drop fixed width and height if the project sizes icons with classes.",
+  component:
+    "Build this as a component in this project. Use the project's own components, design tokens and Tailwind setup instead of the original classes, and keep the result close to the reference picture. If it isn't clear where the component belongs, ask before creating files.",
+};
+
+/** Title, where it came from, size, note and tags: the top of both prompts. */
+function promptHeader(item: ReferenceItem): string[] {
   const where = item.source.title
     ? `${item.source.url} ("${item.source.title}")`
     : item.source.url;
@@ -86,6 +92,12 @@ export function referencePrompt(item: ReferenceItem): string {
   if (item.tags.length) {
     lines.push("", `Tags: ${item.tags.join(", ")}`);
   }
+  return lines;
+}
+
+/** The PROMPT.md for one item, which sits next to the files it describes. */
+export function referencePrompt(item: ReferenceItem): string {
+  const lines = promptHeader(item);
   lines.push("", "## Files", "");
   for (const file of referenceFiles(item)) {
     const line = FILE_LINES[file];
@@ -94,11 +106,50 @@ export function referencePrompt(item: ReferenceItem): string {
     }
   }
   lines.push("", "## What to do", "");
-  lines.push(
-    item.kind === "svg"
-      ? "Add this icon the way this project handles icons (an icon component, or next to the icons it already has). Keep `currentColor` and a `viewBox`, and drop fixed width and height if the project sizes icons with classes."
-      : "Build this as a component in this project. Use the project's own components, design tokens and Tailwind setup instead of the original classes, and keep the result close to the reference picture. If it isn't clear where the component belongs, ask before creating files."
-  );
+  lines.push(WHAT_TO_DO[item.kind === "svg" ? "icon" : "component"]);
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * The same prompt with nothing left behind in files: the markup is inlined, and the picture
+ * travels on the clipboard next to it, to be attached in Claude Code with the image paste key.
+ */
+export function referenceClipboardPrompt(item: ReferenceItem): string {
+  const lines = promptHeader(item);
+  if (item.hasImage && item.kind !== "svg") {
+    lines.push(
+      "",
+      "## Reference picture",
+      "",
+      "The image attached to this message shows how it looked on that site. Match its layout, spacing, type and colors. If no image is attached, ask for it before building."
+    );
+  }
+  if (item.svg) {
+    lines.push(
+      "",
+      "## The icon",
+      "",
+      "It keeps `currentColor`, so it takes the color of the text around it.",
+      "",
+      "```svg",
+      item.svg.trim(),
+      "```"
+    );
+  }
+  if (item.jsx) {
+    lines.push(
+      "",
+      "## Original markup",
+      "",
+      "Its markup on that site, with that site's class names. Use it for structure and text; its classes won't fit this project.",
+      "",
+      "```jsx",
+      item.jsx.trim(),
+      "```"
+    );
+  }
+  lines.push("", "## What to do", "");
+  lines.push(WHAT_TO_DO[item.kind === "svg" ? "icon" : "component"]);
   return `${lines.join("\n")}\n`;
 }
 

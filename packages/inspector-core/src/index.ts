@@ -23,6 +23,7 @@ export {
 export type { ReferenceItem, ReferenceKind } from "./reference";
 export {
   REFERENCES_DIR,
+  referenceClipboardPrompt,
   referenceFiles,
   referencePrompt,
   referenceSlug,

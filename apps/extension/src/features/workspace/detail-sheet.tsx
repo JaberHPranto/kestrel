@@ -3,7 +3,6 @@ import {
   referenceFiles,
   referencePrompt,
   referenceSlug,
-  referencesRequest,
 } from "@kestrel/inspector-core";
 import type { ChangeEvent, FocusEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -17,6 +16,7 @@ import type {
 } from "../../lib/library-store";
 import { deleteItem, loadItem, updateItem } from "../../lib/library-store";
 import { toReference } from "../../lib/reference-export";
+import { HandOff } from "../handoff/hand-off";
 import { copyImage, hostOf, KIND_ONE, longDate } from "./shared";
 
 type CodeView = "prompt" | "jsx" | "svg";
@@ -87,6 +87,8 @@ interface DetailSheetProps {
   onClose: () => void;
   onSend: (ids: string[]) => void;
   onToast: (message: string) => void;
+  /** The connected project folder's name, if there is one. */
+  project: string | null;
 }
 
 /** One reference as a spec sheet: picture with its size, your note, and what Claude Code gets. */
@@ -96,6 +98,7 @@ export function DetailSheet({
   onClose,
   onSend,
   onToast,
+  project,
 }: DetailSheetProps) {
   const [item, setItem] = useState<LibraryItem | null>(null);
   const [view, setView] = useState<CodeView>("prompt");
@@ -148,25 +151,12 @@ export function DetailSheet({
   );
   const keep = useCallback((event: ChangeEvent) => event.stopPropagation(), []);
 
-  const send = useCallback(() => onSend([entry.id]), [entry.id, onSend]);
-  const copyRequest = useCallback(() => {
-    navigator.clipboard
-      .writeText(referencesRequest([entry]))
-      .then(() =>
-        onToast(
-          entry.sent
-            ? "Request copied. Paste it into Claude Code."
-            : "Request copied. Send it to your project first, then paste it into Claude Code."
-        )
-      )
-      .catch(() => undefined);
-  }, [entry, onToast]);
   const copyCode = useCallback(() => {
     const text = item ? codeFor(view, item) : "";
     if (text) {
       navigator.clipboard
         .writeText(text)
-        .then(() => onToast("Copied."))
+        .then(() => onToast("File copied."))
         .catch(() => undefined);
     }
   }, [item, onToast, view]);
@@ -240,6 +230,13 @@ export function DetailSheet({
           : ""}
       </p>
 
+      <HandOff
+        entry={entry}
+        onSend={onSend}
+        onToast={onToast}
+        project={project}
+      />
+
       <label className="flex flex-col gap-1.5">
         <span className="text-slate text-xs">Note for Claude Code</span>
         <textarea
@@ -275,21 +272,8 @@ export function DetailSheet({
         </pre>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={send} variant="primary">
-          {entry.sent ? "Send again" : "Send to project"}
-        </Button>
-        <Button onClick={copyRequest} variant="secondary">
-          Copy request
-        </Button>
-        {item?.image ? (
-          <Button onClick={copyPicture} variant="ghost">
-            Copy image
-          </Button>
-        ) : null}
-      </div>
-
       <div className="flex flex-col gap-2">
+        <span className="text-slate text-xs">Files in the folder</span>
         <div className="flex items-center gap-1">
           <CodeTab
             active={view === "prompt"}
@@ -316,7 +300,7 @@ export function DetailSheet({
             size="sm"
             variant="ghost"
           >
-            Copy
+            Copy file
           </Button>
         </div>
         <pre className="bg-mist m-0 max-h-80 overflow-auto rounded-md p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap">
@@ -324,15 +308,24 @@ export function DetailSheet({
         </pre>
       </div>
 
-      <Button
-        className={cn("self-start", confirmDelete && "text-danger")}
-        onBlur={cancelDelete}
-        onClick={remove}
-        size="sm"
-        variant="ghost"
-      >
-        {confirmDelete ? "Click again to delete it from the library" : "Delete"}
-      </Button>
+      <div className="flex flex-wrap items-center gap-1">
+        {item?.image ? (
+          <Button onClick={copyPicture} size="sm" variant="ghost">
+            Copy image only
+          </Button>
+        ) : null}
+        <Button
+          className={cn("ml-auto", confirmDelete && "text-danger")}
+          onBlur={cancelDelete}
+          onClick={remove}
+          size="sm"
+          variant="ghost"
+        >
+          {confirmDelete
+            ? "Click again to delete it from the library"
+            : "Delete"}
+        </Button>
+      </div>
     </aside>
   );
 }

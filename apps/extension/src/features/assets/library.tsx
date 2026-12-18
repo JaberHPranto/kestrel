@@ -12,6 +12,8 @@ import {
   useLibrary,
 } from "../../lib/library-store";
 import { siteColor } from "../../lib/swatch";
+import { useProject } from "../../lib/use-project";
+import { HandOff } from "../handoff/hand-off";
 import {
   CheckIcon,
   ChevronIcon,
@@ -34,6 +36,7 @@ const FILTER_NAMES: Record<Filter, string> = {
 
 const NOT_FILENAME = /[^\w-]+/gu;
 const DONE_FOR_MS = 1500;
+const TOAST_MS = 8000;
 
 const hostOf = (url: string) => {
   try {
@@ -101,10 +104,13 @@ const iconButton =
 interface RowProps {
   allTags: readonly string[];
   entry: LibraryEntry;
+  onSend: (ids: string[]) => void;
   onTag: (tag: string) => void;
+  onToast: (message: string) => void;
   onToggle: (id: string) => void;
   open: boolean;
   pickedTag: string | null;
+  project: string | null;
 }
 
 /** Edit title, tags and note, plus the less frequent actions. Shown under an opened row. */
@@ -112,10 +118,16 @@ function RowEditor({
   allTags,
   entry,
   onDone,
+  onSend,
+  onToast,
+  project,
 }: {
   allTags: readonly string[];
   entry: LibraryEntry;
   onDone: (message: string) => void;
+  onSend: (ids: string[]) => void;
+  onToast: (message: string) => void;
+  project: string | null;
 }) {
   const [tags, setTags] = useState<string[]>(entry.tags);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -184,6 +196,12 @@ function RowEditor({
 
   return (
     <div className="flex flex-col gap-2.5 px-4 pt-1 pb-4">
+      <HandOff
+        entry={entry}
+        onSend={onSend}
+        onToast={onToast}
+        project={project}
+      />
       <label className="flex flex-col gap-1">
         <span className="text-slate text-[11.5px]">Title</span>
         <input
@@ -253,10 +271,13 @@ function RowEditor({
 function LibraryRow({
   allTags,
   entry,
+  onSend,
   onTag,
+  onToast,
   onToggle,
   open,
   pickedTag,
+  project,
 }: RowProps) {
   const [done, setDone] = useDone();
   const toggle = useCallback(() => onToggle(entry.id), [entry.id, onToggle]);
@@ -375,7 +396,14 @@ function LibraryRow({
         </div>
       </div>
       {open ? (
-        <RowEditor allTags={allTags} entry={entry} onDone={setDone} />
+        <RowEditor
+          allTags={allTags}
+          entry={entry}
+          onDone={setDone}
+          onSend={onSend}
+          onToast={onToast}
+          project={project}
+        />
       ) : null}
       <span className="sr-only" role="status">
         {done ?? ""}
@@ -434,6 +462,30 @@ export function Library() {
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const project = useProject(setToast);
+  const projectName = project.folder?.name ?? null;
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const send = useCallback(
+    (ids: string[]) => {
+      project
+        .send(ids)
+        .catch((error: unknown) =>
+          setToast(
+            error instanceof Error
+              ? `That didn't work: ${error.message}`
+              : "That didn't work."
+          )
+        );
+    },
+    [project]
+  );
 
   const onQuery = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
@@ -542,15 +594,26 @@ export function Library() {
             allTags={allTags}
             entry={entry}
             key={entry.id}
+            onSend={send}
             onTag={pickTag}
+            onToast={setToast}
             onToggle={toggle}
             open={openId === entry.id}
             pickedTag={tag}
+            project={projectName}
           />
         ))}
       </ul>
       {shown.length === 0 ? (
         <p className="text-slate m-0 px-4 py-5 text-xs">Nothing matches.</p>
+      ) : null}
+      {toast ? (
+        <div
+          className="bg-graphite text-paper sticky bottom-3 z-10 mx-3 mt-3 rounded-lg px-3.5 py-2.5 text-[13px] leading-[1.45] shadow-[0_14px_36px_-10px_rgb(29_32_38/0.55)]"
+          role="status"
+        >
+          {toast}
+        </div>
       ) : null}
     </section>
   );
