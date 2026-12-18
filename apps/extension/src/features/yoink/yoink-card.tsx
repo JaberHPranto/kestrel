@@ -61,9 +61,10 @@ export function YoinkCard({ el, dock }: { el: Element; dock: Dock }) {
     run("image", async () => {
       const shot = await captureElement(el);
       await copyImage(shot.image);
-      return shot.clipped
-        ? "Image copied. Part of the element was off screen and isn't in it."
-        : "Image copied.";
+      if (shot.clipped) {
+        return "Image copied. Part of the element was off screen and isn't in it.";
+      }
+      return "Image copied.";
     }).catch(() => undefined);
   }, [el, run]);
 

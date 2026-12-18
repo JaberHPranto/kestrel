@@ -17,6 +17,7 @@
     "@kestrel/inspector-core": "workspace:*",
     "@kestrel/tw-engine": "workspace:*",
     "@webext-core/messaging": "^4.0.2",
+    "modern-screenshot": "^4.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

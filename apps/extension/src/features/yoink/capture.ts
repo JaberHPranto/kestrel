@@ -1,3 +1,4 @@
+import { domToPng } from "modern-screenshot";
 import { sendMessage } from "../../lib/messaging";
 import { useInspectorStore } from "../inspector/store";
 
@@ -6,6 +7,12 @@ export interface Shot {
   clipped: boolean;
   /** PNG data URL. */
   image: string;
+  /**
+   * screen: Chrome's own capture of the tab, pixel exact. drawn: rendered from the page's DOM,
+   * used when Chrome won't capture (it only allows that right after you use the extension's
+   * button or shortcut on the tab) or when the element is partly off screen.
+   */
+  method: "screen" | "drawn";
   size: { height: number; width: number };
 }
 
@@ -24,10 +31,77 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * A picture of one element as the page shows it. Chrome captures the visible window, so the
- * element is scrolled into view first and Kestrel's HUD is hidden for the moment of the capture.
+ * A picture of one element: Chrome's capture of the screen when it allows one and the element
+ * fits on screen, else drawn from the page.
  */
 export async function captureElement(el: Element): Promise<Shot> {
+  let screen: Shot | null = null;
+  try {
+    screen = await captureFromScreen(el);
+  } catch {
+    // No activeTab grant right now: draw it instead.
+  }
+  if (screen && !screen.clipped) {
+    return screen;
+  }
+  try {
+    return await drawElement(el);
+  } catch (error) {
+    // A partial screen capture beats nothing.
+    if (screen) {
+      return screen;
+    }
+    throw error;
+  }
+}
+
+/** The first solid background behind the element, so a transparent one isn't drawn on black. */
+function backgroundBehind(el: Element): string {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const color = window.getComputedStyle(node).backgroundColor;
+    if (color && color !== "transparent" && !color.endsWith(", 0)")) {
+      return color;
+    }
+  }
+  return "#ffffff";
+}
+
+/**
+ * Renders the element from its DOM and styles, the whole of it, even the parts off screen. Needs
+ * no permission. Images from other sites that don't allow it may come out blank.
+ */
+async function drawElement(el: Element): Promise<Shot> {
+  const rect = el.getBoundingClientRect();
+  const drawn = await domToPng(el, {
+    scale: window.devicePixelRatio || 1,
+    // Workers would need a script URL the page's security policy may block.
+    workerNumber: 0,
+    timeout: 8000,
+  });
+  // The element is drawn on transparency; lay it on the page's background, as it looked.
+  const img = await loadImage(drawn);
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillStyle = backgroundBehind(el);
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(img, 0, 0);
+  }
+  return {
+    image: context ? canvas.toDataURL("image/png") : drawn,
+    method: "drawn",
+    clipped: false,
+    size: { width: Math.round(rect.width), height: Math.round(rect.height) },
+  };
+}
+
+/**
+ * Chrome's capture of the visible window, cropped to the element. The element is scrolled into
+ * view first and Kestrel's HUD is hidden for the moment of the capture.
+ */
+async function captureFromScreen(el: Element): Promise<Shot> {
   el.scrollIntoView({ block: "nearest", inline: "nearest" });
   // The HUD fades out from inside its shadow root: styles on the host element itself lose to
   // the shadow root's `all: initial !important` reset.
@@ -70,6 +144,7 @@ export async function captureElement(el: Element): Promise<Shot> {
     );
   return {
     image: canvas.toDataURL("image/png"),
+    method: "screen",
     size: { width: Math.round(rect.width), height: Math.round(rect.height) },
     clipped:
       left > rect.left ||

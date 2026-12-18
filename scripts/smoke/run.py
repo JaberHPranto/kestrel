@@ -344,6 +344,27 @@ async def main() -> None:
             tinted = sum(1 for x in range(2, 22) for y in range(60, 200)
                          if (lambda p: p[1] - p[0] > 12 or p[2] - p[0] > 12)(saved.convert("RGB").getpixel((x, y))))
             check(tinted == 0, f"the picture has no Kestrel overlay in it ({tinted} tinted px)")
+            # When Chrome won't capture (no activeTab grant, simulated here by a background tab),
+            # the element is drawn from the page instead.
+            await sw.evaluate("async (url) => { const [t] = await chrome.tabs.query({ url: url + '*' }); await chrome.tabs.update(t.id, { active: true }); }", f"chrome-extension://{ext_id}/sidepanel.html")
+            await page.keyboard.press("Escape")
+            go = await page.get_by_text("Get started", exact=True).bounding_box()
+            await page.mouse.click(go["x"] + go["width"] / 2, go["y"] + go["height"] / 2)
+            await page.get_by_role("button", name="Save to library").click()
+            await page.get_by_text("Saved to your library").wait_for(timeout=15000)
+            drawn = await sw.evaluate("""async () => {
+              const { 'kestrel:library': index } = await chrome.storage.local.get('kestrel:library');
+              const item = (await chrome.storage.local.get('kestrel:library:item:' + index[0].id))['kestrel:library:item:' + index[0].id];
+              return [item.title, item.image];
+            }""")
+            (OUT / "16-drawn.png").write_bytes(base64.b64decode(drawn[1].split(",")[1]))
+            drawn_img = Image.open(OUT / "16-drawn.png")
+            dark = sum(1 for px in drawn_img.convert("RGB").getdata() if sum(px) < 150)
+            check(dark > 5000, f"the drawn picture shows the button, not a blank ({dark} dark px)")
+            check(drawn[0].startswith('Button "Get started') and drawn_img.size == (270, 40),
+                  f"without a capture grant the element is drawn instead ({drawn[0]}, {drawn_img.size})")
+            await sw.evaluate("async (url) => { const [t] = await chrome.tabs.query({ url: url + '*' }); await chrome.tabs.update(t.id, { active: true }); }", URL)
+
             await page.keyboard.press("Escape")
             await page.keyboard.press("Escape")
 
@@ -356,11 +377,11 @@ async def main() -> None:
                   "page colors are named after the nearest Tailwind color")
             check(await panel.get_by_text("primary · text, bg").count() == 1,
                   "a color that matches a page token is named after the token")
-            check(await panel.get_by_text("Library (1)").count() == 1 and await panel.get_by_text('Card "Team').count() == 0,
+            check(await panel.get_by_text("Library (2)").count() == 1 and await panel.get_by_text('Card "Team').count() == 0,
                   "the saved card is in the library")
             check(await panel.get_by_text("SVGs on this page (1)").count() == 1, "the page's SVG is listed")
             await panel.get_by_role("button", name="Save SVG 1 to the library").click()
-            await panel.get_by_text("Library (2)").wait_for()
+            await panel.get_by_text("Library (3)").wait_for()
             await panel.get_by_role("tab", name="SVGs", exact=True).click()
             check(await panel.get_by_role("button", name="Copy SVG", exact=True).count() == 1 and await panel.get_by_role("button", name="Copy JSX", exact=True).count() == 0, "the SVG filter shows only the saved SVG")
             await panel.get_by_role("tab", name="All", exact=True).click()
