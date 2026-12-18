@@ -44,6 +44,21 @@ export function SidePanelApp() {
     () => (pinnedTab === null ? undefined : announcePanel(pinnedTab)),
     [pinnedTab]
   );
+  // The same shortcut pressed while the panel has focus closes it.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const panelKey =
+        (event.ctrlKey || event.metaKey) &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "k";
+      if (panelKey) {
+        event.preventDefault();
+        window.close();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const host = state.selection ? pageHost(state.selection.page) : null;
   const start = useCallback(() => setEnabled(true), [setEnabled]);
   const stop = useCallback(() => setEnabled(false), [setEnabled]);

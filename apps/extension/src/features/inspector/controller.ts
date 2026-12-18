@@ -68,6 +68,8 @@ export interface ControllerHooks {
   canUndo: () => boolean;
   /** Opens the eyedropper (C). */
   onPickColor: () => void;
+  /** Opens or closes the side panel (Ctrl+Shift+K or ⌘+Shift+K). */
+  onTogglePanel: () => void;
   /** Undoes the latest edit (Ctrl+Z or ⌘Z on the page). */
   onUndo: () => void;
 }
@@ -205,6 +207,16 @@ export function createInspectorController(
     if (undoKey) {
       claim(event);
       hooks.onUndo();
+      return true;
+    }
+    // Chrome's own shortcut for this may be taken by another app; handle it here too.
+    const panelKey =
+      (event.ctrlKey || event.metaKey) &&
+      event.shiftKey &&
+      event.key.toLowerCase() === "k";
+    if (panelKey) {
+      claim(event);
+      hooks.onTogglePanel();
       return true;
     }
     if (event.key === "Alt") {

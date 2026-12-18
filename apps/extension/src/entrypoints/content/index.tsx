@@ -20,7 +20,7 @@ import { createInspectorController } from "../../features/inspector/controller";
 import { findTarget } from "../../features/notes/capture";
 import { trackChange } from "../../features/notes/track-changes";
 import { listSvgs } from "../../features/yoink/capture";
-import { onMessage } from "../../lib/messaging";
+import { onMessage, sendMessage } from "../../lib/messaging";
 
 declare global {
   interface Window {
@@ -79,6 +79,9 @@ export default defineContentScript({
       onUndo: undoLatest,
       onPickColor: () => {
         pickColor().catch(() => undefined);
+      },
+      onTogglePanel: () => {
+        sendMessage("panel:toggle").catch(() => undefined);
       },
     });
 

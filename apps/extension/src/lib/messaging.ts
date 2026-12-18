@@ -55,6 +55,8 @@ interface ProtocolMap {
   "page:svgs": () => PageSvgs;
   /** content → background: open the side panel for the sender's tab. */
   "panel:open": () => { opened: boolean };
+  /** content → background: open the tab's side panel, or close it when it's open. */
+  "panel:toggle": () => { opened: boolean };
   /** panel → content: the shadcn tokens the page defines, with their values. */
   "tokens:read": () => TokenProfile;
 }

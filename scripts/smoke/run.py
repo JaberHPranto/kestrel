@@ -420,6 +420,13 @@ async def main() -> None:
             await page.evaluate("() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[aria-label=\"Move toolbar to the bottom\"]').click()")
             await page.wait_for_timeout(200)
 
+            # Ctrl+Shift+K on the page closes the open panel (Kestrel handles the key itself)
+            await page.bring_to_front()
+            await page.keyboard.press("Escape")
+            await page.keyboard.press("Control+Shift+K")
+            await page.wait_for_timeout(500)
+            check(panel.is_closed(), "Ctrl+Shift+K on the page closes the open panel")
+
             await page.keyboard.press("Escape")
             await page.keyboard.press("Escape")
             await page.wait_for_timeout(200)

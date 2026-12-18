@@ -76,17 +76,33 @@ export default defineBackground(() => {
     });
   });
 
+  /**
+   * Opens the tab's panel, or closes it when it's open. Must run inside the key press or click
+   * that asked for it, without awaiting anything first, or Chrome refuses to open the panel.
+   */
+  const togglePanel = (tabId: number): Promise<{ opened: boolean }> => {
+    const open = openPanels.get(tabId);
+    if (open) {
+      open.postMessage("close");
+      return Promise.resolve({ opened: false });
+    }
+    return openPanelFor(tabId).then(
+      () => ({ opened: true }),
+      (error: unknown) => {
+        console.warn("[kestrel] could not open the side panel", error);
+        return { opened: false };
+      }
+    );
+  };
+
+  onMessage("panel:toggle", ({ sender }) => {
+    const tabId = sender.tab?.id;
+    return tabId === undefined ? { opened: false } : togglePanel(tabId);
+  });
+
   browser.commands.onCommand.addListener((command, tab) => {
     if (command === "toggle-panel" && tab?.id !== undefined) {
-      const open = openPanels.get(tab.id);
-      if (open) {
-        open.postMessage("close");
-      } else {
-        // Opened right away, inside the key press, or Chrome refuses it.
-        openPanelFor(tab.id).catch((error: unknown) =>
-          console.warn("[kestrel] could not open the side panel", error)
-        );
-      }
+      togglePanel(tab.id).catch(() => undefined);
       return;
     }
     if (command === "toggle-inspector" && tab?.id !== undefined) {
