@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <title>Acme pricing</title>
     <style>
+      /* A web font with no generic fallback, like next/font's families: if it isn't embedded
+         in a drawn picture, the text falls back to the browser's serif default. */
+      @font-face { font-family: "PageFont"; src: url("fonts/page-font.woff2") format("woff2"); }
+      #font-probe { font-family: "PageFont"; font-size: 28px; margin: 24px 0 0; display: inline-block; }
 :root{--primary:oklch(0.205 0 0);--primary-foreground:oklch(0.985 0 0);--muted-foreground:oklch(0.556 0 0);--radius:0.625rem}
     body {
       margin: 0;
@@ -78,5 +82,6 @@
         ><button data-slot="button">Contact sales</button>
       </div>
     </div>
-  </body>
+      <p id="font-probe">Candidates in Pipeline 290</p>
+</body>
 </html>

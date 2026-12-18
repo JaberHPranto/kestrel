@@ -363,6 +363,27 @@ async def main() -> None:
             check(dark > 5000, f"the drawn picture shows the button, not a blank ({dark} dark px)")
             check(drawn[0].startswith('Button "Get started') and drawn_img.size == (270, 40),
                   f"without a capture grant the element is drawn instead ({drawn[0]}, {drawn_img.size})")
+            # Drawn pictures keep the page's web fonts (no serif fallback)
+            await sw.evaluate("async (url) => { const [t] = await chrome.tabs.query({ url: url + '*' }); await chrome.tabs.update(t.id, { active: true }); }", f"chrome-extension://{ext_id}/sidepanel.html")
+            await page.keyboard.press("Escape")
+            probe = await page.locator("#font-probe").bounding_box()
+            await page.mouse.click(probe["x"] + 40, probe["y"] + probe["height"] / 2)
+            await page.get_by_role("button", name="Save to library").click()
+            await page.get_by_text("Saved to your library").wait_for(timeout=15000)
+            drawn = await sw.evaluate("""async () => {
+              const { 'kestrel:library': index } = await chrome.storage.local.get('kestrel:library');
+              const item = (await chrome.storage.local.get('kestrel:library:item:' + index[0].id))['kestrel:library:item:' + index[0].id];
+              return item.image;
+            }""")
+            (OUT / "18-drawn-font.png").write_bytes(base64.b64decode(drawn.split(",")[1]))
+            await page.locator("#font-probe").screenshot(path=OUT / "18-real-font.png")
+            # Kestrel's selection outline is in Playwright's shot, so compare inside it.
+            a = Image.open(OUT / "18-drawn-font.png").convert("L")
+            b = Image.open(OUT / "18-real-font.png").convert("L").resize(a.size)
+            inset = (3, 3, a.size[0] - 3, a.size[1] - 3)
+            a, b = a.crop(inset), b.crop(inset)
+            diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (a.size[0] * a.size[1])
+            check(diff < 12, f"a drawn picture uses the page's web font (mean difference {diff:.1f})")
             await sw.evaluate("async (url) => { const [t] = await chrome.tabs.query({ url: url + '*' }); await chrome.tabs.update(t.id, { active: true }); }", URL)
 
             await page.keyboard.press("Escape")
@@ -387,7 +408,7 @@ async def main() -> None:
 
             # Library tab: everything saved, with filters
             await panel.get_by_role("tab", name="Library", exact=True).click()
-            await panel.get_by_text("Library (3)").wait_for()
+            await panel.get_by_text("Library (4)").wait_for()
             check(await panel.get_by_role("button", name="Open workspace").count() == 1,
                   "the Library tab lists saved items and links to the workspace")
             await panel.get_by_role("tab", name="SVGs", exact=True).click()
@@ -398,7 +419,7 @@ async def main() -> None:
             ws = await ctx.new_page()
             await ws.set_viewport_size({"width": 1400, "height": 900})
             await ws.goto(f"chrome-extension://{ext_id}/workspace.html")
-            await ws.get_by_text("3 items").wait_for()
+            await ws.get_by_text("4 items").wait_for()
             await ws.get_by_text('Card "Team $79 Contact sales"').click()
             await ws.get_by_label("Note for Claude Code").fill("Use our Card component")
             await ws.get_by_label("Tags").click()

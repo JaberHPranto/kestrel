@@ -1,6 +1,7 @@
 import { domToPng } from "modern-screenshot";
 import { sendMessage } from "../../lib/messaging";
 import { useInspectorStore } from "../inspector/store";
+import { embeddedFontCss } from "./embed-fonts";
 
 export interface Shot {
   /** True when part of the element was outside the window and isn't in the picture. */
@@ -77,6 +78,11 @@ async function drawElement(el: Element): Promise<Shot> {
     // Workers would need a script URL the page's security policy may block.
     workerNumber: 0,
     timeout: 8000,
+    // The picture is the element's border box; its own margin would push the content out.
+    style: { margin: "0" },
+    // Fonts inlined by us: as URLs they can't load inside the picture, and the text then
+    // vanishes or turns serif.
+    font: { cssText: await embeddedFontCss(el) },
   });
   // The element is drawn on transparency; lay it on the page's background, as it looked.
   const img = await loadImage(drawn);
