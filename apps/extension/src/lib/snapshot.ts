@@ -1,4 +1,8 @@
-import type { BoxModel, ElementDescription } from "@kestrel/inspector-core";
+import type {
+  BoxModel,
+  ElementDescription,
+  NoteTarget,
+} from "@kestrel/inspector-core";
 import type { ComputedInput } from "@kestrel/tw-engine";
 
 /** Computed values the panel shows for the selected element. */
@@ -33,4 +37,6 @@ export interface ElementSnapshot {
   styles: StyleSummary;
   /** Computed values in the shape the CSS → Tailwind mapping reads. */
   tailwindInput: ComputedInput;
+  /** The element as a note would describe it: text, context, source, selector. */
+  target: NoteTarget;
 }

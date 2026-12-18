@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Note } from "./notes";
-import { classChange, notesToPrompt } from "./notes";
+import { classChange, elementReference, notesToPrompt } from "./notes";
 
 const PAGE = "http://localhost:3000/today";
 
@@ -36,6 +36,27 @@ const card: Note = {
     source: "src/components/pricing.tsx:42",
   },
 };
+
+describe("elementReference", () => {
+  it("leads with what it is and its text, and keeps the selector last", () => {
+    expect(elementReference(heading.target, PAGE)).toBe(
+      [
+        '`<h2>` "Today at a glance" inside Card, on http://localhost:3000/today',
+        "Selector: `main > section:nth-of-type(3) > h2`",
+      ].join("\n")
+    );
+  });
+
+  it("adds the source, and the shipped classes when there's no text to search for", () => {
+    const reference = elementReference(card.target, PAGE);
+    expect(reference.split("\n")).toEqual([
+      "`<div>` (Card) inside #pricing, on http://localhost:3000/today",
+      "Source: `src/components/pricing.tsx:42`",
+      "Classes: `rounded-xl p-6`",
+      "Selector: `section#pricing > div[data-slot=card]`",
+    ]);
+  });
+});
 
 describe("classChange", () => {
   it("lists removed and added classes", () => {

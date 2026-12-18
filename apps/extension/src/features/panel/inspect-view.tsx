@@ -1,4 +1,5 @@
 import type { Edges } from "@kestrel/inspector-core";
+import { elementReference } from "@kestrel/inspector-core";
 import { spacingClass } from "@kestrel/tw-engine";
 import { useCallback, useState } from "react";
 import { Button } from "../../components/ui/button";
@@ -37,7 +38,17 @@ const firstFamily = (stack: string) =>
 const isTransparent = (color: string) =>
   color === "transparent" || color === "rgba(0, 0, 0, 0)";
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+function CopyButton({
+  caption = "Copy",
+  label,
+  text,
+  title,
+}: {
+  caption?: string;
+  label: string;
+  text: string;
+  title?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = useCallback(() => {
     navigator.clipboard.writeText(text).then(() => {
@@ -45,10 +56,18 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       setTimeout(() => setCopied(false), 1200);
     });
   }, [text]);
+  const shown: string = copied ? "Copied" : caption;
   return (
-    <Button aria-label={label} onClick={copy} size="sm" variant="ghost">
+    <Button
+      aria-label={label}
+      className="shrink-0"
+      onClick={copy}
+      size="sm"
+      title={title}
+      variant="ghost"
+    >
       <CopyIcon />
-      {copied ? "Copied" : "Copy"}
+      {shown}
     </Button>
   );
 }
@@ -72,6 +91,13 @@ export function InspectView({ snapshot }: { snapshot: ElementSnapshot }) {
             </span>
           ) : null}
         </div>
+        {snapshot.target.text || snapshot.target.context ? (
+          <p className="text-slate m-0 truncate text-[13px]">
+            {snapshot.target.text ? `"${snapshot.target.text}"` : ""}
+            {snapshot.target.text && snapshot.target.context ? " " : ""}
+            {snapshot.target.context ? `inside ${snapshot.target.context}` : ""}
+          </p>
+        ) : null}
         <div className="flex items-center gap-2">
           <code
             className="text-slate min-w-0 flex-1 truncate font-mono text-xs"
@@ -79,7 +105,12 @@ export function InspectView({ snapshot }: { snapshot: ElementSnapshot }) {
           >
             {description.selector || description.tag}
           </code>
-          <CopyButton label="Copy selector" text={description.selector} />
+          <CopyButton
+            caption="Copy for Claude Code"
+            label="Copy element for Claude Code"
+            text={elementReference(snapshot.target, snapshot.page)}
+            title="Copies what Claude Code needs to find this element: its text, where it sits, its source when known, and the selector"
+          />
         </div>
         {snapshot.source ? (
           <div className="flex items-center gap-2">

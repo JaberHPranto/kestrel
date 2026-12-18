@@ -92,6 +92,12 @@ async def main() -> None:
             await page.wait_for_timeout(800)
             await panel.screenshot(path=OUT / "4-panel.png", full_page=True)
             check(await panel.get_by_text("shadcn Card").count() > 0, "side panel shows the selected card")
+            await panel.get_by_role("button", name="Copy element for Claude Code").click()
+            await page.bring_to_front()
+            ref = await page.evaluate("navigator.clipboard.readText()")
+            check(ref.startswith("`<div>` (Card)") and "Source: `src/components/pricing.tsx" in ref
+                  and ref.strip().splitlines()[-1].startswith("Selector:"),
+                  f"Copy for Claude Code describes the element, its source, then the selector ({ref.splitlines()[0]})")
 
             # Tailwind tab: edit classes live
             await panel.get_by_role("tab", name="Tailwind").click()

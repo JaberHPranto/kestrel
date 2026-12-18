@@ -55,6 +55,27 @@ function describeTarget(target: NoteTarget): string {
   return parts.join(" ");
 }
 
+/**
+ * One element, described for a coding agent to find in the code: what it is and its text first,
+ * then its source when a dev build stamped it, then the selector as a last resort. Meant to be
+ * pasted into a request like "increase the padding of this:".
+ */
+export function elementReference(target: NoteTarget, page: string): string {
+  const lines = [`${describeTarget(target)}, on ${page}`];
+  if (target.source) {
+    lines.push(`Source: ${code(target.source)}`);
+  }
+  const shipped = target.originalClasses ?? target.classes;
+  if (!target.text && shipped.length > 0 && shipped.length <= MAX_CLASSES) {
+    lines.push(`Classes: ${code(shipped.join(" "))}`);
+  }
+  const selector = target.selector.replace(ROOT_SEGMENT, "");
+  if (selector) {
+    lines.push(`Selector: ${code(selector)}`);
+  }
+  return lines.join("\n");
+}
+
 /** What the user tried on the page, as removed and added classes. */
 export function classChange(
   target: NoteTarget

@@ -9,7 +9,7 @@ export { describeElement, selectorFor, toPascalCase } from "./describe";
 export { elementToJsx } from "./jsx";
 export { measureBetween } from "./measure";
 export type { Note, NoteTarget } from "./notes";
-export { classChange, notesToPrompt } from "./notes";
+export { classChange, elementReference, notesToPrompt } from "./notes";
 export {
   bottom,
   centerX,
