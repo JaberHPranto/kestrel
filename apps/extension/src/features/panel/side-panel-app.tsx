@@ -11,17 +11,20 @@ import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
 import { Library } from "../assets/library";
 import { PageStyles } from "../assets/page-styles";
 import { PageSvgList } from "../assets/page-svgs";
+import { ReviewView } from "../critique/review-view";
 import { TailwindView } from "../editor/tailwind-view";
 import { NotesView } from "../notes/notes-view";
 import { EmptyState } from "./empty-state";
 import { InspectView } from "./inspect-view";
 
-type PanelTab = "inspect" | "tailwind" | "page" | "library" | "notes";
+type PanelTab =
+  "inspect" | "tailwind" | "page" | "review" | "library" | "notes";
 
 const TABS: readonly TabItem<PanelTab>[] = [
   { value: "inspect", label: "Inspect" },
   { value: "tailwind", label: "Tailwind" },
   { value: "page", label: "Page" },
+  { value: "review", label: "Review" },
   { value: "library", label: "Library" },
   { value: "notes", label: "Notes" },
 ];
@@ -182,6 +185,9 @@ export function SidePanelApp() {
             Start the inspector to see every color, font and SVG this page uses.
             Press C on the page to pick a color.
           </EmptyState>
+        ) : null}
+        {tab === "review" ? (
+          <ReviewView onStart={start} state={state} tabId={tabId} />
         ) : null}
         {tab === "library" ? <Library /> : null}
         {tab === "notes" ? (

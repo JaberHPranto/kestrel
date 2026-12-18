@@ -93,6 +93,7 @@ async def main() -> None:
             await panel.screenshot(path=OUT / "4-panel.png", full_page=True)
             check(await panel.get_by_text("shadcn Card").count() > 0, "side panel shows the selected card")
             await panel.get_by_role("button", name="Copy element for Claude Code").click()
+            await panel.get_by_role("button", name="Copy element for Claude Code").get_by_text("Copied").wait_for()
             await page.bring_to_front()
             ref = await page.evaluate("navigator.clipboard.readText()")
             check(ref.startswith("`<div>` (Card)") and "Source: `src/components/pricing.tsx" in ref
@@ -516,6 +517,86 @@ async def main() -> None:
             check(stored == "top", "the choice is remembered")
             await page.evaluate("() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[aria-label=\"Move toolbar to the bottom\"]').click()")
             await page.wait_for_timeout(200)
+
+            # Review tab: AI design critique, with OpenRouter answered by the test
+            sent = {}
+
+            async def openrouter(route):
+                req = route.request
+                path = req.url.split("/api/v1", 1)[-1]
+                if path == "/key":
+                    sent["auth"] = req.headers.get("authorization")
+                    await route.fulfill(json={"data": {"label": "test", "limit": None, "usage": 0.1}})
+                elif path == "/models":
+                    await route.fulfill(json={"data": [
+                        {"id": "openai/gpt-old", "name": "Old model", "created": 1, "architecture": {"input_modalities": ["text", "image"]}},
+                        {"id": "anthropic/claude-sonnet-test", "name": "Anthropic: Claude Sonnet Test", "created": 2, "architecture": {"input_modalities": ["text", "image"]}},
+                        {"id": "text/only", "name": "Text only", "created": 3, "architecture": {"input_modalities": ["text"]}},
+                    ]})
+                else:
+                    body = json.loads(req.post_data or "{}")
+                    sent["body"] = body
+                    text = next(part["text"] for part in body["messages"][1]["content"] if part["type"] == "text")
+                    import re as _re
+                    button = _re.search(r'(e\d+) <button> \(Button\) "Get started"', text)
+                    ref = button.group(1) if button else None
+                    reply = {"summary": "Clean cards; the main button is a little small.", "points": [
+                        {"ref": ref, "severity": "high", "category": "touch", "title": "Button is below the 44px touch target",
+                         "detail": "Get started is 40px tall; make it 44px.", "fix": {"add": ["h-11"], "remove": ["h-10"]}},
+                        {"ref": None, "severity": "low", "category": "spacing", "title": "Cards could breathe more",
+                         "detail": "The 24px gap between cards is tight for this width.", "fix": None},
+                    ]}
+                    await route.fulfill(json={"choices": [{"message": {"content": "```json\n" + json.dumps(reply) + "\n```"}}]})
+
+            await ctx.route("https://openrouter.ai/api/v1/**", openrouter)
+            if not (await sw.evaluate(STATE, URL))["res"]["enabled"]:
+                await sw.evaluate(ENABLE, URL)
+            await page.bring_to_front()
+            await page.get_by_role("button", name="Get started").click()
+            await page.keyboard.press("ArrowUp")
+            await page.wait_for_timeout(300)
+            await panel.get_by_role("tab", name="Review").click()
+            await panel.get_by_label("OpenRouter API key").fill("sk-or-v1-test")
+            await panel.get_by_role("button", name="Connect").click()
+            await panel.get_by_role("heading", name="Design review").wait_for()
+            check(sent.get("auth") == "Bearer sk-or-v1-test", "connecting checks the key with OpenRouter")
+            check(await panel.get_by_role("button", name="Selection", exact=False).get_attribute("aria-pressed") == "true",
+                  "the review starts on the selection")
+            await panel.get_by_label("Anything in particular? (optional)").fill("the button feels small")
+            await panel.get_by_role("button", name="Review design").click()
+            await panel.get_by_text("Button is below the 44px touch target").wait_for(timeout=30000)
+            body = sent["body"]
+            parts = body["messages"][1]["content"]
+            image = next(p["image_url"]["url"] for p in parts if p["type"] == "image_url")
+            text = next(p["text"] for p in parts if p["type"] == "text")
+            check(body["model"] == "anthropic/claude-sonnet-test" and body["response_format"]["type"] == "json_schema",
+                  "the review uses the newest Claude Sonnet that takes pictures, with structured output")
+            check(image.startswith("data:image/jpeg") and len(image) > 5000 and '"Get started"' in text
+                  and "They asked you to look at: the button feels small" in text and "(Card)" in text,
+                  f"the model gets a picture of the area and its measured elements ({len(image)} chars)")
+            check(await panel.get_by_text("2 to fix in").count() == 1 and await panel.get_by_text("Fix first").count() == 1,
+                  "the panel lists the points, most important first")
+            height_js = "() => [...document.querySelectorAll('button')].find(b => b.textContent === 'Get started').getBoundingClientRect().height"
+            await panel.get_by_role("button", name="Try it").click()
+            await page.wait_for_timeout(400)
+            check(round(await page.evaluate(height_js)) == 44, "Try it applies the fix on the page (40px → 44px)")
+            await panel.wait_for_timeout(300)
+            await panel.screenshot(path=OUT / "19-review.png", full_page=True)
+            await panel.get_by_role("button", name="Undo").click()
+            await page.wait_for_timeout(400)
+            check(round(await page.evaluate(height_js)) == 40, "Undo puts the button back")
+            await panel.get_by_role("button", name="Add note").first.click()
+            await panel.get_by_role("button", name="Noted").wait_for()
+            notes = await sw.evaluate("async (url) => (await chrome.storage.local.get(`kestrel:notes:${url}`))[`kestrel:notes:${url}`]", URL.split("?")[0])
+            last = (notes or [{}])[-1]
+            check("44px touch target" in last.get("text", "") and "Suggested: remove `h-10`, add `h-11`." in last.get("text", "")
+                  and last.get("target", {}).get("text") == "Get started",
+                  "Add note leaves a note on that element, with the suggested change")
+            await panel.get_by_role("button", name="Settings").click()
+            await panel.get_by_role("option", name="Anthropic: Claude Sonnet Test").wait_for(state="attached")
+            check(await panel.get_by_role("option", name="Text only").count() == 0, "settings list only models that take pictures")
+            await panel.get_by_role("button", name="Done").click()
+            await ctx.unroute("https://openrouter.ai/api/v1/**")
 
             # Ctrl+Shift+K on the page closes the open panel (Kestrel handles the key itself)
             await page.bring_to_front()

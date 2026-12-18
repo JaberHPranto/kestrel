@@ -160,6 +160,63 @@ async function captureFromScreen(el: Element): Promise<Shot> {
   };
 }
 
+/** Chrome's capture of the whole visible window, with Kestrel's HUD hidden for the moment. */
+async function screenOfWindow(): Promise<string> {
+  useInspectorStore.setState({ capturing: true });
+  await nextFrame();
+  await nextFrame();
+  await new Promise((resolve) => setTimeout(resolve, CAPTURE_SETTLE_MS));
+  try {
+    return await sendMessage("capture:visible");
+  } finally {
+    useInspectorStore.setState({ capturing: false });
+  }
+}
+
+/** The page drawn from its DOM, cropped to what the window shows. */
+async function drawWindow(): Promise<string> {
+  const root = document.documentElement;
+  const scale = window.devicePixelRatio || 1;
+  const drawn = await domToPng(root, {
+    scale,
+    workerNumber: 0,
+    timeout: 12_000,
+    font: { cssText: await embeddedFontCss(document.body) },
+    // Skip Kestrel's own HUD.
+    filter: (node) =>
+      !(
+        node instanceof Element && node.tagName.toLowerCase() === "kestrel-hud"
+      ),
+  });
+  const img = await loadImage(drawn);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(window.innerWidth * scale);
+  canvas.height = Math.round(window.innerHeight * scale);
+  const context = canvas.getContext("2d");
+  if (!context) {
+    return drawn;
+  }
+  context.fillStyle = backgroundBehind(document.body);
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(img, -window.scrollX * scale, -window.scrollY * scale);
+  return canvas.toDataURL("image/png");
+}
+
+/** A picture of what the window shows right now: Chrome's capture when allowed, else drawn. */
+export async function captureViewport(): Promise<Shot> {
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  try {
+    return {
+      image: await screenOfWindow(),
+      method: "screen",
+      clipped: false,
+      size,
+    };
+  } catch {
+    return { image: await drawWindow(), method: "drawn", clipped: false, size };
+  }
+}
+
 /** A smaller JPEG of an image, for the library list. */
 export async function thumbnail(
   image: string,

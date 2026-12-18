@@ -20,7 +20,7 @@ import { useClassEditor } from "./use-class-editor";
 import { useStoredTheme } from "./use-stored-theme";
 
 /** Reads the page's shadcn tokens once per page, then loads a matching engine. */
-function usePageEngine(tabId: number | null, themeCss: string | null) {
+export function usePageEngine(tabId: number | null, themeCss: string | null) {
   const [engine, setEngine] = useState<TailwindEngine | null>(null);
   const [failed, setFailed] = useState(false);
 

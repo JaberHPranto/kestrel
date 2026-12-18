@@ -8,6 +8,7 @@ import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { analyzePage } from "../../features/color/analyze";
 import { pickColor } from "../../features/color/pick";
+import { collectArea, elementForRef } from "../../features/critique/collect";
 import {
   applyClasses,
   canUndo,
@@ -17,10 +18,11 @@ import {
 import { HudApp } from "../../features/hud/hud-app";
 import { keepOnTop } from "../../features/hud/top-layer";
 import { createInspectorController } from "../../features/inspector/controller";
-import { findTarget } from "../../features/notes/capture";
+import { captureTarget, findTarget } from "../../features/notes/capture";
 import { trackChange } from "../../features/notes/track-changes";
 import { listSvgs } from "../../features/yoink/capture";
 import { onMessage, sendMessage } from "../../lib/messaging";
+import { addNote, currentPage } from "../../lib/notes-store";
 
 declare global {
   interface Window {
@@ -157,6 +159,48 @@ export default defineContentScript({
       controller.setEnabled(true);
       el.scrollIntoView({ block: "center", behavior: "smooth" });
       controller.select(el);
+      return true;
+    });
+    onMessage("critique:collect", ({ data }) =>
+      collectArea(
+        data.scope,
+        controller.selectedElement(),
+        ui?.shadowHost ?? null
+      )
+    );
+    onMessage("critique:reveal", ({ data }) => {
+      const el = elementForRef(data.ref);
+      if (!el) {
+        return false;
+      }
+      controller.setEnabled(true);
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      controller.select(el);
+      return true;
+    });
+    onMessage("critique:apply", ({ data }) => {
+      const el = elementForRef(data.ref);
+      if (!el) {
+        return false;
+      }
+      applyClasses(el, data.classes, data.css);
+      trackChange(el);
+      controller.setEnabled(true);
+      controller.select(el);
+      return true;
+    });
+    onMessage("critique:note", async ({ data }) => {
+      const el = elementForRef(data.ref);
+      if (!el) {
+        return false;
+      }
+      await addNote({
+        id: crypto.randomUUID(),
+        createdAt: Date.now(),
+        page: currentPage(),
+        text: data.text,
+        target: captureTarget(el),
+      });
       return true;
     });
     onMessage("inspector:set-enabled", ({ data }) => {

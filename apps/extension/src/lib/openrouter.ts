@@ -1,0 +1,259 @@
+import type { Critique, CritiqueRequest } from "@kestrel/inspector-core";
+import {
+  CRITIQUE_SCHEMA,
+  CRITIQUE_SYSTEM,
+  critiquePrompt,
+  parseCritique,
+} from "@kestrel/inspector-core";
+import { useCallback, useEffect, useState } from "react";
+import { browser } from "wxt/browser";
+
+/**
+ * Design reviews go straight from the side panel to OpenRouter with your own key. No Kestrel
+ * server sits in between; the key stays in this browser's extension storage.
+ */
+const API = "https://openrouter.ai/api/v1";
+const SETTINGS_KEY = "kestrel:ai";
+export const KEYS_URL = "https://openrouter.ai/keys";
+
+export interface AiSettings {
+  apiKey: string;
+  /** An OpenRouter model id, e.g. anthropic/claude-sonnet-…; empty picks the newest Claude Sonnet. */
+  model: string;
+}
+
+const EMPTY: AiSettings = { apiKey: "", model: "" };
+
+export async function loadAiSettings(): Promise<AiSettings> {
+  const found = await browser.storage.local.get(SETTINGS_KEY);
+  return {
+    ...EMPTY,
+    ...(found[SETTINGS_KEY] as Partial<AiSettings> | undefined),
+  };
+}
+
+export async function saveAiSettings(patch: Partial<AiSettings>) {
+  const next = { ...(await loadAiSettings()), ...patch };
+  await browser.storage.local.set({ [SETTINGS_KEY]: next });
+}
+
+export function forgetAiSettings() {
+  return browser.storage.local.remove(SETTINGS_KEY);
+}
+
+/** The saved settings, kept current across the panel and other extension pages. null while loading. */
+export function useAiSettings(): AiSettings | null {
+  const [settings, setSettings] = useState<AiSettings | null>(null);
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      loadAiSettings()
+        .then((next) => {
+          if (live) {
+            setSettings(next);
+          }
+        })
+        .catch(() => undefined);
+    read();
+    const onChange = (changes: Record<string, unknown>, area: string) => {
+      if (area === "local" && SETTINGS_KEY in changes) {
+        read();
+      }
+    };
+    browser.storage.onChanged.addListener(onChange);
+    return () => {
+      live = false;
+      browser.storage.onChanged.removeListener(onChange);
+    };
+  }, []);
+  return settings;
+}
+
+const headers = (apiKey: string) => ({
+  Authorization: `Bearer ${apiKey}`,
+  "Content-Type": "application/json",
+  // OpenRouter's app attribution.
+  "HTTP-Referer": "https://github.com/JaberHPranto/kestrel",
+  "X-Title": "Kestrel",
+});
+
+/** What went wrong, in words someone can act on. */
+async function failure(response: Response): Promise<Error> {
+  let detail = "";
+  try {
+    const body = (await response.json()) as { error?: { message?: string } };
+    detail = body.error?.message ?? "";
+  } catch {
+    // Not JSON; the status says enough.
+  }
+  const reasons: Record<number, string> = {
+    401: "OpenRouter didn't accept the key. Check it, or make a new one.",
+    402: "Your OpenRouter account is out of credits.",
+    403: "OpenRouter refused this request.",
+    408: "The model took too long. Try again.",
+    429: "Too many requests right now. Wait a moment and try again.",
+    502: "The model's provider is down or busy. Try again, or pick another model.",
+    503: "No provider can serve this model right now. Pick another model.",
+  };
+  const reason =
+    reasons[response.status] ?? `OpenRouter answered ${response.status}.`;
+  return new Error(
+    detail && !reasons[response.status] ? `${reason} ${detail}` : reason
+  );
+}
+
+export interface KeyInfo {
+  label: string;
+  /** Credit limit in dollars, or null for none. */
+  limit: number | null;
+  usage: number;
+}
+
+/** Checks a key with OpenRouter before it's saved. */
+export async function checkKey(apiKey: string): Promise<KeyInfo> {
+  const response = await fetch(`${API}/key`, { headers: headers(apiKey) });
+  if (!response.ok) {
+    throw await failure(response);
+  }
+  const { data } = (await response.json()) as {
+    data: { label?: string; limit?: number | null; usage?: number };
+  };
+  return {
+    label: data.label ?? "",
+    limit: data.limit ?? null,
+    usage: data.usage ?? 0,
+  };
+}
+
+export interface ModelOption {
+  id: string;
+  name: string;
+}
+
+interface RawModel {
+  architecture?: { input_modalities?: string[] };
+  created?: number;
+  id: string;
+  name?: string;
+}
+
+let modelsCache: Promise<ModelOption[]> | null = null;
+
+/** Models that can look at a picture, newest first. Public list; no key needed. */
+export function listVisionModels(): Promise<ModelOption[]> {
+  modelsCache ??= fetch(`${API}/models`)
+    .then(async (response) => {
+      if (!response.ok) {
+        throw await failure(response);
+      }
+      const { data } = (await response.json()) as { data: RawModel[] };
+      return data
+        .filter((m) => m.architecture?.input_modalities?.includes("image"))
+        .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
+        .map((m) => ({ id: m.id, name: m.name ?? m.id }));
+    })
+    .catch((error: unknown) => {
+      modelsCache = null;
+      throw error;
+    });
+  return modelsCache;
+}
+
+/** The newest Claude Sonnet that takes pictures, else the newest Claude, else the newest model. */
+export function defaultModel(models: readonly ModelOption[]): string {
+  const pick =
+    models.find((m) => m.id.startsWith("anthropic/claude-sonnet")) ??
+    models.find((m) => m.id.startsWith("anthropic/claude")) ??
+    models[0];
+  return pick?.id ?? "";
+}
+
+/** The model a review uses: the one you chose, or the default. */
+export async function resolveModel(settings: AiSettings): Promise<string> {
+  return settings.model || defaultModel(await listVisionModels());
+}
+
+const REVIEW_TIMEOUT_MS = 120_000;
+
+/** Asks the model for a design review of one collected area. */
+export async function reviewDesign(
+  settings: AiSettings,
+  request: CritiqueRequest,
+  image: string,
+  signal: AbortSignal
+): Promise<{ critique: Critique; model: string }> {
+  const model = await resolveModel(settings);
+  const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
+  const response = await fetch(`${API}/chat/completions`, {
+    method: "POST",
+    headers: headers(settings.apiKey),
+    signal: AbortSignal.any([signal, timeout]),
+    body: JSON.stringify({
+      model,
+      temperature: 0.3,
+      max_tokens: 4000,
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "design_review",
+          strict: true,
+          schema: CRITIQUE_SCHEMA,
+        },
+      },
+      messages: [
+        { role: "system", content: CRITIQUE_SYSTEM },
+        {
+          role: "user",
+          content: [
+            { type: "image_url", image_url: { url: image } },
+            { type: "text", text: critiquePrompt(request) },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!response.ok) {
+    throw await failure(response);
+  }
+  const body = (await response.json()) as {
+    choices?: { message?: { content?: string | null } }[];
+    error?: { message?: string };
+  };
+  if (body.error?.message) {
+    throw new Error(body.error.message);
+  }
+  const reply = body.choices?.[0]?.message?.content ?? "";
+  if (!reply) {
+    throw new Error("The model sent back an empty answer. Try again.");
+  }
+  const refs = request.elements.map((e) => e.ref);
+  return { critique: parseCritique(reply, refs), model };
+}
+
+/** Last error message from a failed call, for showing; aborts are not errors. */
+export const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong.";
+
+export const isAbort = (error: unknown) =>
+  error instanceof DOMException && error.name === "AbortError";
+
+/** Saves a key after OpenRouter confirms it works. */
+export function useConnectKey() {
+  const [checking, setChecking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const connect = useCallback(async (apiKey: string) => {
+    setChecking(true);
+    setProblem(null);
+    try {
+      await checkKey(apiKey.trim());
+      await saveAiSettings({ apiKey: apiKey.trim() });
+      return true;
+    } catch (error) {
+      setProblem(errorText(error));
+      return false;
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+  return { checking, connect, problem };
+}

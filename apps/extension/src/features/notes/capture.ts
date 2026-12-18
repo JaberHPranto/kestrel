@@ -30,7 +30,7 @@ function shorten(value: string | null | undefined): string | null {
 }
 
 /** What a person would call the element by: its text, or alt and label text for media and inputs. */
-function visibleText(el: Element): string | null {
+export function visibleText(el: Element): string | null {
   return shorten(
     el.getAttribute("aria-label") ??
       el.getAttribute("alt") ??

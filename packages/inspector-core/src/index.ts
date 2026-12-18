@@ -4,6 +4,27 @@ export {
   parsePx,
   readEdges,
 } from "./box-model";
+export type {
+  Category,
+  Critique,
+  CritiqueElement,
+  CritiqueFix,
+  CritiquePoint,
+  CritiqueRequest,
+  CritiqueScope,
+  CritiqueStyles,
+  Severity,
+} from "./critique";
+export {
+  CATEGORIES,
+  CRITIQUE_SCHEMA,
+  CRITIQUE_SYSTEM,
+  contrastRatio,
+  critiquePrompt,
+  elementLine,
+  parseCritique,
+  SEVERITIES,
+} from "./critique";
 export type { ElementDescription } from "./describe";
 export { describeElement, selectorFor, toPascalCase } from "./describe";
 export { elementToJsx } from "./jsx";
