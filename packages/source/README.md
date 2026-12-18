@@ -47,6 +47,10 @@ export default defineConfig({
 
 The plugin only runs under `vite` (the dev server), never `vite build`.
 
+If TypeScript says it `Cannot find module '@kestrel/source/vite'`, check that `pnpm build:source` ran
+in your Kestrel clone (the package's `dist/` is built, not checked in), then restart the editor's
+TypeScript server. Older `tsconfig` files with `"moduleResolution": "node"` are covered too.
+
 ## Next.js with Turbopack (the default in Next 16)
 
 ```js
