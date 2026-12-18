@@ -9,6 +9,8 @@ export interface LibraryEntry {
   id: string;
   kind: LibraryKind;
   note: string;
+  /** The last project folder this was written to, so the workspace can show what's handed off. */
+  sent?: { at: number; project: string };
   /** Pixel size of the element when it was saved. */
   size: { height: number; width: number } | null;
   source: { title: string; url: string };
@@ -54,7 +56,9 @@ export async function loadItem(id: string): Promise<LibraryItem | null> {
   return (found[itemKey(id)] as LibraryItem | undefined) ?? null;
 }
 
-export type EntryPatch = Partial<Pick<LibraryEntry, "note" | "tags" | "title">>;
+export type EntryPatch = Partial<
+  Pick<LibraryEntry, "note" | "sent" | "tags" | "title">
+>;
 
 export async function updateItem(id: string, patch: EntryPatch) {
   const [index, item] = await Promise.all([loadIndex(), loadItem(id)]);
@@ -62,6 +66,24 @@ export async function updateItem(id: string, patch: EntryPatch) {
     [INDEX]: index.map((e) => (e.id === id ? { ...e, ...patch } : e)),
     ...(item ? { [itemKey(id)]: { ...item, ...patch } } : {}),
   });
+}
+
+/** The same change to several items in one write, so none of them is lost. */
+export async function updateItems(ids: readonly string[], patch: EntryPatch) {
+  const wanted = new Set(ids);
+  const [index, items] = await Promise.all([
+    loadIndex(),
+    Promise.all(ids.map(loadItem)),
+  ]);
+  const changes: Record<string, unknown> = {
+    [INDEX]: index.map((e) => (wanted.has(e.id) ? { ...e, ...patch } : e)),
+  };
+  for (const item of items) {
+    if (item) {
+      changes[itemKey(item.id)] = { ...item, ...patch };
+    }
+  }
+  await browser.storage.local.set(changes);
 }
 
 export async function deleteItem(id: string) {

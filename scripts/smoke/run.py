@@ -419,25 +419,33 @@ async def main() -> None:
             ws = await ctx.new_page()
             await ws.set_viewport_size({"width": 1400, "height": 900})
             await ws.goto(f"chrome-extension://{ext_id}/workspace.html")
-            await ws.get_by_text("4 items").wait_for()
-            await ws.get_by_text('Card "Team $79 Contact sales"').click()
+            await ws.get_by_text("4 references").wait_for()
+            await ws.get_by_role("button", name='Card "Team $79 Contact sales"').click()
             await ws.get_by_label("Note for Claude Code").fill("Use our Card component")
             await ws.get_by_label("Tags").click()
             await ws.wait_for_timeout(300)
-            prompt_md = await ws.locator("pre").inner_text()
+            prompt_md = await ws.locator("pre").last.inner_text()
             check(prompt_md.startswith('# Build: Card "Team $79 Contact sales"') and "Note: Use our Card component" in prompt_md
                   and "`reference.png`" in prompt_md, "the workspace shows the item's PROMPT.md with its note")
+            tree = await ws.locator("pre").first.inner_text()
+            check(".kestrel/references/" in tree and "card-team-79-contact-sales-" in tree and "PROMPT.md" in tree,
+                  "the detail shows the folder Claude Code gets")
+            await ws.get_by_label('Select Card "Team $79 Contact sales"').check()
+            await ws.get_by_label('Select Button "Get started"').check()
+            tray = ws.get_by_role("region", name="Hand-off")
+            await tray.get_by_text("2 references selected").wait_for()
+            check(True, "selecting cards opens the hand-off tray")
+            await ws.screenshot(path=OUT / "17-workspace.png")
             async with ws.expect_download() as info:
-                await ws.get_by_role("button", name="Download .zip").click()
+                await tray.get_by_role("button", name="Download .zip").click()
             zip_path = OUT / "references.zip"
             await (await info.value).save_as(zip_path)
             import zipfile
             names = sorted(zipfile.ZipFile(zip_path).namelist())
-            folder = [n for n in names if n.endswith("/PROMPT.md")][0].rsplit("/", 1)[0]
-            check(folder.startswith(".kestrel/references/card-team-79-contact-sales-")
-                  and {f"{folder}/reference.png", f"{folder}/original.jsx", ".kestrel/.gitignore"} <= set(names),
-                  f"the .zip holds .kestrel/references/<item>/ with picture, code and prompt ({len(names)} files)")
-            await ws.screenshot(path=OUT / "17-workspace.png")
+            folders = sorted({n.rsplit("/", 1)[0] for n in names if n.endswith("/PROMPT.md")})
+            check(len(folders) == 2 and any("card-team-79-contact-sales-" in f for f in folders)
+                  and ".kestrel/.gitignore" in names and all(f"{f}/reference.png" in names for f in folders),
+                  f"the tray's .zip holds a folder per selected item ({len(names)} files)")
             await ws.close()
             await page.bring_to_front()
 

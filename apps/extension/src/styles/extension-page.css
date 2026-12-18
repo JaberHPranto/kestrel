@@ -12,3 +12,10 @@
     @apply outline-2 outline-offset-2 outline-ultramarine;
   }
 }
+
+/* The workspace board: graph-paper dots, like a drafting table. */
+.kestrel-board {
+  background-color: #f4f5f7;
+  background-image: radial-gradient(#d5d9df 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
