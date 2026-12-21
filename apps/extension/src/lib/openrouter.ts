@@ -1,8 +1,17 @@
-import type { Critique, CritiqueRequest } from "@kestrel/inspector-core";
+import type {
+  AskAnswer,
+  AskRequest,
+  Critique,
+  CritiqueRequest,
+} from "@kestrel/inspector-core";
 import {
+  ASK_SCHEMA,
+  ASK_SYSTEM,
+  askPrompt,
   CRITIQUE_SCHEMA,
   CRITIQUE_SYSTEM,
   critiquePrompt,
+  parseAnswer,
   parseCritique,
 } from "@kestrel/inspector-core";
 import { useCallback, useEffect, useState } from "react";
@@ -209,7 +218,7 @@ async function askModel(
   apiKey: string,
   model: string,
   messages: unknown[],
-  structured: boolean,
+  structured: { name: string; schema: unknown } | null,
   signal: AbortSignal
 ): Promise<{ finish: string; reply: string }> {
   const response = await fetch(`${API}/chat/completions`, {
@@ -228,9 +237,9 @@ async function askModel(
             response_format: {
               type: "json_schema",
               json_schema: {
-                name: "design_review",
+                name: structured.name,
                 strict: true,
-                schema: CRITIQUE_SCHEMA,
+                schema: structured.schema,
               },
             },
             provider: { require_parameters: true },
@@ -252,47 +261,60 @@ async function askModel(
   };
 }
 
-/** Asks the model for a design review of one collected area. */
-export async function reviewDesign(
+interface JsonTask<T> {
+  image: string;
+  /** Reads the reply; throws when it can't. */
+  parse: (reply: string) => T;
+  schema: unknown;
+  schemaName: string;
+  system: string;
+  text: string;
+}
+
+/**
+ * Asks the model for one JSON answer about a picture and its text. First with the schema, and
+ * only from providers that support it; when that fails, comes back empty or doesn't parse, once
+ * more in plain JSON, which every model can do.
+ */
+async function askForJson<T>(
   settings: AiSettings,
-  request: CritiqueRequest,
-  image: string,
+  task: JsonTask<T>,
   signal: AbortSignal
-): Promise<{ critique: Critique; model: string }> {
+): Promise<{ model: string; result: T }> {
   const model = await resolveModel(settings);
   const combined = AbortSignal.any([
     signal,
     AbortSignal.timeout(REVIEW_TIMEOUT_MS),
   ]);
   const messages = [
-    { role: "system", content: CRITIQUE_SYSTEM },
+    { role: "system", content: task.system },
     {
       role: "user",
       content: [
-        { type: "image_url", image_url: { url: image } },
-        { type: "text", text: critiquePrompt(request) },
+        { type: "image_url", image_url: { url: task.image } },
+        { type: "text", text: task.text },
       ],
     },
   ];
-  const refs = request.elements.map((e) => e.ref);
 
-  // First with the schema. Many models and providers can't do it (no provider for these
-  // parameters, an empty answer, or JSON that doesn't parse): then ask again in plain JSON.
-  let last = { finish: "", reply: "" };
   try {
-    last = await askModel(settings.apiKey, model, messages, true, combined);
-    if (last.reply) {
-      return { critique: parseCritique(last.reply, refs), model };
+    const first = await askModel(
+      settings.apiKey,
+      model,
+      messages,
+      { name: task.schemaName, schema: task.schema },
+      combined
+    );
+    if (first.reply) {
+      return { model, result: task.parse(first.reply) };
     }
   } catch (error) {
     const { status } = error as { status?: number };
-    const fatal =
-      isAbort(error) || status === 401 || status === 402 || status === 429;
-    if (fatal) {
+    if (isAbort(error) || status === 401 || status === 402 || status === 429) {
       throw error;
     }
   }
-  last = await askModel(settings.apiKey, model, messages, false, combined);
+  const last = await askModel(settings.apiKey, model, messages, null, combined);
   if (!last.reply) {
     throw new Error(
       last.finish === "length"
@@ -301,13 +323,59 @@ export async function reviewDesign(
     );
   }
   try {
-    return { critique: parseCritique(last.reply, refs), model };
+    return { model, result: task.parse(last.reply) };
   } catch (error) {
     throw new Error(
       `${model} didn't answer in the format Kestrel reads. Pick another model in Settings; Claude, GPT and Gemini models do this well.`,
       { cause: error }
     );
   }
+}
+
+/** Asks the model for a design review of one collected area. */
+export async function reviewDesign(
+  settings: AiSettings,
+  request: CritiqueRequest,
+  image: string,
+  signal: AbortSignal
+): Promise<{ critique: Critique; model: string }> {
+  const refs = request.elements.map((e) => e.ref);
+  const { model, result } = await askForJson(
+    settings,
+    {
+      image,
+      system: CRITIQUE_SYSTEM,
+      text: critiquePrompt(request),
+      schema: CRITIQUE_SCHEMA,
+      schemaName: "design_review",
+      parse: (reply) => parseCritique(reply, refs),
+    },
+    signal
+  );
+  return { critique: result, model };
+}
+
+/** Asks the model why the selected element looks off. */
+export async function explainWhy(
+  settings: AiSettings,
+  request: AskRequest,
+  image: string,
+  signal: AbortSignal
+): Promise<{ answer: AskAnswer; model: string }> {
+  const refs = request.elements.map((e) => e.ref);
+  const { model, result } = await askForJson(
+    settings,
+    {
+      image,
+      system: ASK_SYSTEM,
+      text: askPrompt(request),
+      schema: ASK_SCHEMA,
+      schemaName: "layout_answer",
+      parse: (reply) => parseAnswer(reply, refs),
+    },
+    signal
+  );
+  return { answer: result, model };
 }
 
 /** Last error message from a failed call, for showing; aborts are not errors. */

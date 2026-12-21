@@ -11,7 +11,7 @@ import { useActiveTabInspector } from "../../lib/use-active-tab-inspector";
 import { Library } from "../assets/library";
 import { PageStyles } from "../assets/page-styles";
 import { PageSvgList } from "../assets/page-svgs";
-import { ReviewView } from "../critique/review-view";
+import { ReviewView } from "../critique/review-tab";
 import { TailwindView } from "../editor/tailwind-view";
 import { NotesView } from "../notes/notes-view";
 import { EmptyState } from "./empty-state";

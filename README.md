@@ -10,7 +10,7 @@
 A Chrome extension for frontend work in Tailwind and shadcn: inspect any element, edit it in Tailwind,
 and hand the change to your coding agent.
 
-**Status:** Phases 1–3 are done. Phase 4 has started: the AI design review works (see [Roadmap](#roadmap)).
+**Status:** Phases 1–3 are done. Phase 4 is under way: the AI design review and "Why is this off?" work (see [Roadmap](#roadmap)).
 
 - **Inspect and edit:** box model, distances and the element's Tailwind classes, edited live with autocomplete,
   your shadcn tokens, spacing handles, typography controls and undo.
@@ -21,6 +21,8 @@ and hand the change to your coding agent.
 - **Design review:** a model looks at a picture of the selection's area or the visible screen, with its measured
   spacing, type and contrast, and lists what to fix; try each fix live or turn it into a note. Runs on your own
   OpenRouter key.
+- **Why is this off?:** select an element and ask; Kestrel measures it, its neighbours and their layout CSS, and the
+  answer traces the cause to specific properties, with a fix to try or note.
 
 ## Try it
 
@@ -68,6 +70,7 @@ export default defineWebExtConfig({
 | The workspace                         | Side panel → Library → **Open workspace**: every saved item on one board, filtered by kind, site and tag. Click a card for its size, note and the files Claude Code will get; tick cards to send or zip several at once                                                                                                                                                                                                                                                              |
 | Hand saved items to Claude Code       | Open an item (side panel → Library, or the workspace) → **Hand to Claude Code**. **Send to project** writes `.kestrel/references/<item>/` (picture, original code, `PROMPT.md`) into your project and copies one line to paste into Claude Code; you pick the folder once. **Copy prompt + picture** needs no folder: paste the text into Claude Code, then press Ctrl+V (Alt+V on Windows) to attach the picture. In the workspace, tick several cards to send or zip them together |
 | Get a design review                   | Side panel → **Review**: connect your OpenRouter key once, pick **Selection** (the element and what's around it) or **Visible screen**, say what feels off if you like, then **Review design**. Each point shows the element and the Tailwind change: **Try it** applies it on the page (**Undo** takes it back), **Add note** sends it to the Notes tab for Claude Code. **Settings** picks the model                                                                               |
+| Ask why something looks off           | Select the element, then side panel → **Review** → **Why is this off?**. Ask in your words or pick a common question (alignment, extra space, size, wrapping). Kestrel sends the element with its neighbours, their layout CSS (flex and grid alignment, margins, sizing, positioning) and the edges that almost line up. The answer names the properties behind it, on which element, with a fix: **Try it**, **Undo**, **Add note**                                                |
 | Leave notes for Claude Code           | Press <kbd>N</kbd> (or the note button), click an element, write what should change, press <kbd>Enter</kbd>                                                                                                                                                                                                                                                                                                                                                                          |
 | Hand the notes to Claude Code         | Side panel → **Notes** → **Copy for Claude Code**, then paste. Class changes you made are included even without a note                                                                                                                                                                                                                                                                                                                                                               |
 | Move the toolbar                      | The arrow button in the toolbar switches it between the bottom and top of the page                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -118,12 +121,12 @@ CHROME=/path/to/chrome-for-testing python3 scripts/smoke/run.py
 
 ## Roadmap
 
-| Phase                      | Scope                                                                                                                                                                        | Gate                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 0 · Foundation ✓           | Monorepo, messaging, HUD and side panel shells, hover overlay, inspector-core                                                                                                | Overlay is accurate on your localhost app and three public sites |
-| 1 · Inspect and Tailwind ✓ | Class editor with live compile, CSS → Tailwind reverse mapping, project token profiles, spacing handles                                                                      | For one week you open Kestrel before DevTools                    |
-| 2 · Agent loop ✓           | Note mode, copy-to-Claude-Code prompt, class changes as entries, `@kestrel/source` source lines. The `kestrel-bridge` MCP server is optional and deferred                    | Notes reach Claude Code with the file and line to change         |
-| 3 · Yoink and analyze ✓    | Typography, eyedropper, page colors and fonts with @theme export, copy as JSX, SVGs, element pictures, library                                                               | A yoinked element pastes into your app as JSX                    |
-| 4 · AI assistant           | Bring your own key (OpenRouter). Done: design critique of the selection or the screen, with fixes to try and notes. Next: misalignment explainer, plain English → class diff |                                                                  |
+| Phase                      | Scope                                                                                                                                                                                             | Gate                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 0 · Foundation ✓           | Monorepo, messaging, HUD and side panel shells, hover overlay, inspector-core                                                                                                                     | Overlay is accurate on your localhost app and three public sites |
+| 1 · Inspect and Tailwind ✓ | Class editor with live compile, CSS → Tailwind reverse mapping, project token profiles, spacing handles                                                                                           | For one week you open Kestrel before DevTools                    |
+| 2 · Agent loop ✓           | Note mode, copy-to-Claude-Code prompt, class changes as entries, `@kestrel/source` source lines. The `kestrel-bridge` MCP server is optional and deferred                                         | Notes reach Claude Code with the file and line to change         |
+| 3 · Yoink and analyze ✓    | Typography, eyedropper, page colors and fonts with @theme export, copy as JSX, SVGs, element pictures, library                                                                                    | A yoinked element pastes into your app as JSX                    |
+| 4 · AI assistant           | Bring your own key (OpenRouter). Done: design critique of the selection or the screen, and "Why is this off?" for one element, each with fixes to try and notes. Next: plain English → class diff |                                                                  |
 
 The full spec lives in the project spec doc; decisions are logged in [docs/decisions.md](docs/decisions.md).

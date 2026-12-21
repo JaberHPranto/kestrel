@@ -1,8 +1,7 @@
-import type { CritiqueScope } from "@kestrel/inspector-core";
 import type { TokenProfile } from "@kestrel/tw-engine";
 import { defineExtensionMessaging } from "@webext-core/messaging";
 import type { PageAnalysis } from "../features/color/analyze";
-import type { CollectedArea } from "../features/critique/collect";
+import type { CollectedArea, Purpose } from "../features/critique/collect";
 import type { PageSvg } from "../features/yoink/capture";
 import type { ElementSnapshot } from "./snapshot";
 
@@ -34,8 +33,8 @@ interface ProtocolMap {
     css: string;
     ref: string;
   }) => boolean;
-  /** panel → content: measure and picture an area for a design review. */
-  "critique:collect": (data: { scope: CritiqueScope }) => CollectedArea;
+  /** panel → content: measure and picture an area, for a design review or a question about the selection. */
+  "critique:collect": (data: { scope: Purpose }) => CollectedArea;
   /** panel → content: leave a note on a reviewed element; false when it's gone. */
   "critique:note": (data: { ref: string; text: string }) => boolean;
   /** panel → content: select a reviewed element and scroll to it; false when it's gone. */

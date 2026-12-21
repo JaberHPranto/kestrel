@@ -11,7 +11,11 @@ import { visibleText } from "../notes/capture";
 import { captureElement, captureViewport } from "../yoink/capture";
 
 /** Enough to see the structure; more only costs tokens and attention. */
-const MAX_ELEMENTS: Record<CritiqueScope, number> = {
+/** A design review of one scope, or a question about the selected element. */
+export type Purpose = CritiqueScope | "question";
+
+const MAX_ELEMENTS: Record<Purpose, number> = {
+  question: 70,
   selection: 60,
   screen: 90,
 };
@@ -19,6 +23,8 @@ const MAX_ELEMENTS: Record<CritiqueScope, number> = {
 const SECTION_DEPTH = 4;
 /** A section bigger than this many times the selection is no longer its surroundings. */
 const SECTION_GROWTH = 12;
+/** How much bigger the next level up may be and still count as the question's neighbourhood. */
+const QUESTION_GROWTH = 4.5;
 const SECTION_MARKS =
   "section, article, form, nav, header, footer, aside, li, dialog, [data-slot=card], [role=dialog]";
 /** Pictures larger than this on their long side only cost more; models scale them down anyway. */
@@ -103,34 +109,118 @@ function ownText(el: Element): string | null {
   return text ? visibleText(el) : null;
 }
 
-function stylesOf(el: Element, text: string | null): CritiqueStyles {
-  const style = window.getComputedStyle(el);
-  const s: CritiqueStyles = {};
-  if (style.display.includes("flex")) {
-    s.layout = style.flexDirection.startsWith("column")
-      ? "flex col"
-      : "flex row";
-  } else if (style.display.includes("grid")) {
-    s.layout = "grid";
+const DEFAULTS: Record<string, readonly string[]> = {
+  "justify-content": ["normal", "flex-start", "start"],
+  "align-items": ["normal", "stretch"],
+  "align-self": ["auto"],
+  "justify-self": ["auto"],
+  "flex-wrap": ["nowrap"],
+  flex: ["0 1 auto"],
+  position: ["static"],
+  transform: ["none"],
+  "min-width": ["0px", "auto"],
+  "max-width": ["none"],
+  "min-height": ["0px", "auto"],
+  "max-height": ["none"],
+  "box-sizing": ["border-box"],
+  "vertical-align": ["baseline"],
+  "white-space": ["normal"],
+  overflow: ["visible"],
+  "text-overflow": ["clip"],
+  "text-align": ["start", "left"],
+  "-webkit-line-clamp": ["none"],
+  "grid-template-columns": ["none"],
+  order: ["0"],
+};
+const INLINE_DISPLAYS = new Set([
+  "inline",
+  "inline-block",
+  "inline-flex",
+  "inline-grid",
+  "table-cell",
+  "contents",
+]);
+const MAX_VALUE = 60;
+
+/**
+ * The layout properties that usually explain "why is this off": alignment in flex and grid,
+ * flex sizing, positioning, size limits, wrapping and clipping. Only values that aren't defaults.
+ */
+/** Which layout properties matter for this element, given its own and its parent's display. */
+function wantedProperties(el: Element, style: CSSStyleDeclaration): string[] {
+  const parentDisplay = el.parentElement
+    ? window.getComputedStyle(el.parentElement).display
+    : "";
+  const inFlexOrGrid =
+    parentDisplay.includes("flex") || parentDisplay.includes("grid");
+  const isFlexOrGrid =
+    style.display.includes("flex") || style.display.includes("grid");
+  return [
+    ...(isFlexOrGrid ? ["justify-content", "align-items", "flex-wrap"] : []),
+    ...(style.display.includes("grid") ? ["grid-template-columns"] : []),
+    ...(inFlexOrGrid ? ["align-self", "justify-self", "flex", "order"] : []),
+    "position",
+    "transform",
+    "min-width",
+    "max-width",
+    "min-height",
+    "max-height",
+    "box-sizing",
+    ...(INLINE_DISPLAYS.has(style.display) ? ["vertical-align"] : []),
+    "white-space",
+    "overflow",
+    "text-overflow",
+    "text-align",
+    "-webkit-line-clamp",
+  ];
+}
+
+function layoutExtras(el: Element, style: CSSStyleDeclaration): string[] {
+  const extras: string[] = [];
+  if (INLINE_DISPLAYS.has(style.display)) {
+    extras.push(`display ${style.display}`);
   }
-  if (s.layout && px(style.gap)) {
-    s.gap = px(style.gap);
+  const wanted = wantedProperties(el, style);
+  for (const name of wanted) {
+    const value = style.getPropertyValue(name).trim();
+    if (value && !DEFAULTS[name]?.includes(value)) {
+      extras.push(
+        `${name} ${value.length > MAX_VALUE ? `${value.slice(0, MAX_VALUE)}…` : value}`
+      );
+    }
   }
-  s.padding = fourSides(style, "padding");
-  s.margin = fourSides(style, "margin");
-  if (text) {
-    const lineHeight = Number.parseFloat(style.lineHeight);
-    s.font = {
+  if (style.position !== "static") {
+    for (const side of ["top", "right", "bottom", "left"] as const) {
+      const value = style.getPropertyValue(side);
+      if (value !== "auto") {
+        extras.push(`${side} ${value}`);
+      }
+    }
+  }
+  return extras;
+}
+
+/** Font, color and contrast, for elements with words of their own. */
+function textStyles(el: Element, style: CSSStyleDeclaration): CritiqueStyles {
+  const lineHeight = Number.parseFloat(style.lineHeight);
+  const s: CritiqueStyles = {
+    font: {
       size: Math.round(Number.parseFloat(style.fontSize) * 10) / 10,
       lineHeight: Number.isFinite(lineHeight) ? Math.round(lineHeight) : null,
       weight: Number.parseInt(style.fontWeight, 10) || 400,
-    };
-    const color = cssColorToHex(style.color);
-    if (color) {
-      s.color = color;
-      s.contrast = contrastRatio(color, backdrop(el)) ?? undefined;
-    }
+    },
+  };
+  const color = cssColorToHex(style.color);
+  if (color) {
+    s.color = color;
+    s.contrast = contrastRatio(color, backdrop(el)) ?? undefined;
   }
+  return s;
+}
+
+/** Background, border, radius and shadow: what the box draws. */
+function boxStyles(style: CSSStyleDeclaration): CritiqueStyles {
+  const s: CritiqueStyles = {};
   const background = cssColorToHex(style.backgroundColor);
   if (background) {
     s.background = background;
@@ -145,6 +235,33 @@ function stylesOf(el: Element, text: string | null): CritiqueStyles {
   }
   if (style.boxShadow && style.boxShadow !== "none") {
     s.shadow = true;
+  }
+  return s;
+}
+
+function stylesOf(
+  el: Element,
+  text: string | null,
+  detailed = false
+): CritiqueStyles {
+  const style = window.getComputedStyle(el);
+  const s: CritiqueStyles = {};
+  if (style.display.includes("flex")) {
+    s.layout = style.flexDirection.startsWith("column")
+      ? "flex col"
+      : "flex row";
+  } else if (style.display.includes("grid")) {
+    s.layout = "grid";
+  }
+  if (s.layout && px(style.gap)) {
+    s.gap = px(style.gap);
+  }
+  s.padding = fourSides(style, "padding");
+  s.margin = fourSides(style, "margin");
+  Object.assign(s, text ? textStyles(el, style) : {}, boxStyles(style));
+  const extra = detailed ? layoutExtras(el, style) : [];
+  if (extra.length) {
+    s.extra = extra;
   }
   return s;
 }
@@ -207,9 +324,31 @@ interface Region {
   width: number;
 }
 
-function regionFor(scope: CritiqueScope, selected: Element | null): Region {
-  if (scope === "selection" && selected) {
-    const root = sectionAround(selected);
+/** Around the selection, one level wider than its section, so its neighbours come along. */
+function questionRoot(selected: Element): Element {
+  const section = sectionAround(selected);
+  const base =
+    section === selected ? (selected.parentElement ?? selected) : section;
+  const parent = base.parentElement;
+  if (
+    !parent ||
+    parent === document.body ||
+    parent === document.documentElement
+  ) {
+    return base;
+  }
+  const areaOf = (target: Element) => {
+    const r = target.getBoundingClientRect();
+    return r.width * r.height;
+  };
+  // A row of three or four cards is still "the neighbours"; a whole page section isn't.
+  return areaOf(parent) <= areaOf(base) * QUESTION_GROWTH ? parent : base;
+}
+
+function regionFor(scope: Purpose, selected: Element | null): Region {
+  if (scope !== "screen" && selected) {
+    const root =
+      scope === "question" ? questionRoot(selected) : sectionAround(selected);
     const r = root.getBoundingClientRect();
     return { root, left: r.left, top: r.top, width: r.width, height: r.height };
   }
@@ -222,7 +361,12 @@ function regionFor(scope: CritiqueScope, selected: Element | null): Region {
   };
 }
 
-function walk(region: Region, hud: Element | null, scope: CritiqueScope) {
+function walk(
+  region: Region,
+  hud: Element | null,
+  scope: Purpose,
+  mustKeep: ReadonlySet<Element>
+) {
   const found: { depth: number; el: Element }[] = [];
   const limit = MAX_ELEMENTS[scope];
   const visit = (el: Element, depth: number) => {
@@ -238,7 +382,8 @@ function walk(region: Region, hud: Element | null, scope: CritiqueScope) {
     if (!(inView && isShown(el, rect))) {
       return;
     }
-    const keep = el === region.root || isMeaningful(el, ownText(el));
+    const keep =
+      el === region.root || mustKeep.has(el) || isMeaningful(el, ownText(el));
     if (keep) {
       found.push({ el, depth });
     }
@@ -255,7 +400,13 @@ function walk(region: Region, hud: Element | null, scope: CritiqueScope) {
   return found;
 }
 
-async function smaller(image: string): Promise<string> {
+/** A box to outline in the picture, in the area's CSS px. */
+interface Mark {
+  areaWidth: number;
+  box: { h: number; w: number; x: number; y: number };
+}
+
+async function smaller(image: string, mark?: Mark): Promise<string> {
   const img = new Image();
   img.src = image;
   await img.decode();
@@ -273,12 +424,24 @@ async function smaller(image: string): Promise<string> {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (mark) {
+    // Kestrel's selection blue, so the model knows which element "this" is.
+    const k = canvas.width / mark.areaWidth;
+    context.strokeStyle = "#2B4EFF";
+    context.lineWidth = Math.max(2, 2 * k);
+    context.strokeRect(
+      mark.box.x * k,
+      mark.box.y * k,
+      mark.box.w * k,
+      mark.box.h * k
+    );
+  }
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
 /** "the Card", "the area around Button", "the visible screen": how the panel names the area. */
 function areaName(
-  scope: CritiqueScope,
+  scope: Purpose,
   root: Element,
   selected: Element | null
 ): string {
@@ -309,12 +472,24 @@ export interface CollectedArea {
  * reply can point back at.
  */
 export async function collectArea(
-  scope: CritiqueScope,
+  scope: Purpose,
   selected: Element | null,
   hud: Element | null
 ): Promise<CollectedArea> {
+  if (scope === "question" && !selected) {
+    throw new Error("Select the element that looks off first.");
+  }
   const region = regionFor(scope, selected);
-  const nodes = walk(region, hud, scope);
+  // For a question, the element and every parent up to the area count, even plain wrappers.
+  const mustKeep = new Set<Element>();
+  for (
+    let node = scope === "question" ? selected : null;
+    node && node !== region.root;
+    node = node.parentElement
+  ) {
+    mustKeep.add(node);
+  }
+  const nodes = walk(region, hud, scope, mustKeep);
   const next = new Map<string, Element>();
   const originalClasses: Record<string, string[]> = {};
   let selectedRef: string | null = null;
@@ -341,20 +516,26 @@ export async function collectArea(
         h: Math.round(rect.height),
       },
       classes: currentClassesOf(el),
-      styles: stylesOf(el, text),
+      styles: stylesOf(el, text, scope === "question"),
     };
   });
   refs = next;
   const shot =
-    scope === "selection" && region.root !== document.body
+    scope !== "screen" && region.root !== document.body
       ? await captureElement(region.root)
       : await captureViewport();
+  const marked = elements.find((e) => e.ref === selectedRef);
   return {
-    image: await smaller(shot.image),
+    image: await smaller(
+      shot.image,
+      scope === "question" && marked
+        ? { box: marked.box, areaWidth: region.width }
+        : undefined
+    ),
     originalClasses,
     rootLabel: areaName(scope, region.root, selected),
     request: {
-      scope,
+      scope: scope === "screen" ? "screen" : "selection",
       page: {
         url: `${location.origin}${location.pathname}`,
         title: document.title,

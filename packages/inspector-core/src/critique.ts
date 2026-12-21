@@ -27,6 +27,8 @@ export interface CritiqueStyles {
   color?: string;
   /** Text contrast against what's behind it, e.g. 3.2 for 3.2:1. Text elements only. */
   contrast?: number;
+  /** Layout details for explaining a specific problem, already written as "align-items center". */
+  extra?: string[];
   font?: { lineHeight: number | null; size: number; weight: number };
   gap?: number;
   /** "flex row", "flex col", "grid". */
@@ -185,6 +187,9 @@ function styleLine(s: CritiqueStyles): string {
   }
   if (s.shadow) {
     parts.push("shadow");
+  }
+  if (s.extra?.length) {
+    parts.push(...s.extra);
   }
   return parts.join(" · ");
 }

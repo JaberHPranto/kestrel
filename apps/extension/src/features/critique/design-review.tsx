@@ -4,35 +4,22 @@ import type {
   CritiquePoint,
   CritiqueScope,
 } from "@kestrel/inspector-core";
+import type { TailwindEngine } from "@kestrel/tw-engine";
 import type { ChangeEvent } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Mascot } from "../../components/mascot";
 import { Button } from "../../components/ui/button";
 import { cn } from "../../lib/cn";
 import type { InspectorState } from "../../lib/messaging";
 import { sendMessage } from "../../lib/messaging";
-import type { AiSettings, ModelOption } from "../../lib/openrouter";
-import {
-  defaultModel,
-  errorText,
-  forgetAiSettings,
-  isAbort,
-  listVisionModels,
-  reviewDesign,
-  saveAiSettings,
-  useAiSettings,
-} from "../../lib/openrouter";
-import { usePageEngine } from "../editor/tailwind-view";
-import { useStoredTheme } from "../editor/use-stored-theme";
-import { EmptyState } from "../panel/empty-state";
+import type { AiSettings } from "../../lib/openrouter";
+import { errorText, isAbort, reviewDesign } from "../../lib/openrouter";
 import type { CollectedArea } from "./collect";
-import { ConnectCard } from "./connect-card";
 import { PointCard } from "./point-card";
 import { useReviewStore, useTabReview } from "./review-store";
+import { GONE, suggestedChange, usePageFixes, withFix } from "./use-page-fixes";
 
 const TRAILING_DOT = /\.$/u;
-const GONE =
-  "That element isn't on the page anymore. Run the review again to point at the current page.";
 
 function ScopePill({
   active,
@@ -66,58 +53,6 @@ function ScopePill({
       <span className="text-[13px] font-medium">{label}</span>
       <span className="text-slate w-full truncate text-[11.5px]">{hint}</span>
     </button>
-  );
-}
-
-/** Model choice, key replacement and disconnecting. */
-function AiSettingsSection({ settings }: { settings: AiSettings }) {
-  const [models, setModels] = useState<ModelOption[] | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => {
-    listVisionModels()
-      .then(setModels)
-      .catch((error: unknown) => setProblem(errorText(error)));
-  }, []);
-  const pickModel = useCallback((event: ChangeEvent<HTMLSelectElement>) => {
-    saveAiSettings({ model: event.target.value }).catch(() => undefined);
-  }, []);
-  const disconnect = useCallback(() => {
-    forgetAiSettings().catch(() => undefined);
-  }, []);
-  const fallback = models ? defaultModel(models) : "";
-
-  return (
-    <div className="bg-mist/60 flex flex-col gap-2.5 rounded-[10px] p-3">
-      <label className="flex flex-col gap-1">
-        <span className="text-slate text-xs">Model</span>
-        <select
-          className="bg-paper h-8.5 rounded-[8px] px-2 text-[13px] shadow-[inset_0_0_0_1px_var(--color-hairline)] outline-none"
-          disabled={!models}
-          onChange={pickModel}
-          value={settings.model}
-        >
-          <option value="">
-            Newest Claude Sonnet{fallback ? ` (${fallback})` : ""}
-          </option>
-          {(models ?? []).map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="text-slate m-0 text-[11.5px]">
-        {problem ?? "Only models that can look at pictures are listed."}
-      </p>
-      <Button
-        className="self-start"
-        onClick={disconnect}
-        size="sm"
-        variant="ghost"
-      >
-        Disconnect OpenRouter
-      </Button>
-    </div>
   );
 }
 
@@ -206,15 +141,20 @@ function ReviewResults({
   );
 }
 
-interface ReviewViewProps {
-  onStart: () => void;
+interface DesignReviewProps {
+  engine: TailwindEngine | null;
+  settings: AiSettings;
   state: InspectorState;
   tabId: number | null;
 }
 
 /** AI design review: pick an area, get points to fix, try them on the page or note them. */
-export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
-  const settings = useAiSettings();
+export function DesignReview({
+  engine,
+  settings,
+  state,
+  tabId,
+}: DesignReviewProps) {
   const review = useTabReview(tabId);
   const patchTab = useReviewStore((store) => store.patch);
   const patch = useCallback(
@@ -226,13 +166,13 @@ export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
     [patchTab, tabId]
   );
   const abort = useRef<AbortController | null>(null);
-  const [showSettings, setShowSettings] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const stored = useStoredTheme(state.page ?? "");
-  const { engine } = usePageEngine(
+  const onGone = useCallback(() => setNotice(GONE), []);
+  const { apply, isBuildable, note, reveal } = usePageFixes(
     tabId,
-    stored.ready ? (stored.theme?.css ?? "") : null
+    review.area,
+    engine,
+    onGone
   );
 
   const hasSelection = Boolean(state.selection);
@@ -252,10 +192,9 @@ export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
       patch({ focus: event.target.value }),
     [patch]
   );
-  const toggleSettings = useCallback(() => setShowSettings((v) => !v), []);
 
   const run = useCallback(async () => {
-    if (tabId === null || !settings?.apiKey) {
+    if (tabId === null || !settings.apiKey) {
       return;
     }
     abort.current?.abort();
@@ -299,42 +238,6 @@ export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
   }, [run]);
   const cancel = useCallback(() => abort.current?.abort(), []);
 
-  /** CSS for every class the page didn't ship, since an element's injected CSS is replaced whole. */
-  const cssFor = useCallback(
-    (ref: string, classes: string[]) => {
-      if (!engine) {
-        return "";
-      }
-      const shipped = review.area?.originalClasses[ref] ?? [];
-      const fresh = classes.filter(
-        (c) => !shipped.includes(c) && engine.cssFor(c) !== null
-      );
-      return fresh.length ? engine.build(fresh) : "";
-    },
-    [engine, review.area]
-  );
-  const isBuildable = useCallback(
-    (name: string) => (engine ? engine.cssFor(name) !== null : false),
-    [engine]
-  );
-
-  const apply = useCallback(
-    async (ref: string, classes: string[]) => {
-      if (tabId === null) {
-        return false;
-      }
-      const ok = await sendMessage(
-        "critique:apply",
-        { ref, classes, css: cssFor(ref, classes) },
-        tabId
-      ).catch(() => false);
-      if (!ok) {
-        setNotice(GONE);
-      }
-      return ok;
-    },
-    [cssFor, tabId]
-  );
   const tryPoint = useCallback(
     (point: CritiquePoint) => {
       const { fix, ref } = point;
@@ -342,10 +245,7 @@ export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
       if (!(fix && ref && before)) {
         return;
       }
-      const added = fix.add.filter(
-        (c) => isBuildable(c) && !before.includes(c)
-      );
-      const next = [...before.filter((c) => !fix.remove.includes(c)), ...added];
+      const next = withFix(before, fix, isBuildable);
       apply(ref, next)
         .then((ok) => {
           if (ok) {
@@ -383,73 +283,21 @@ export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
   );
   const notePoint = useCallback(
     (point: CritiquePoint) => {
-      if (tabId === null) {
-        return;
-      }
       const parts = [`${point.title.replace(TRAILING_DOT, "")}.`, point.detail];
       // A fix on the page travels with the note as its class change; one not tried is spelled out.
       if (point.fix && !review.tried[point.id]) {
-        const change = [
-          point.fix.remove.length
-            ? `remove \`${point.fix.remove.join(" ")}\``
-            : "",
-          point.fix.add.length ? `add \`${point.fix.add.join(" ")}\`` : "",
-        ].filter(Boolean);
-        parts.push(`Suggested: ${change.join(", ")}.`);
+        parts.push(suggestedChange(point.fix));
       }
-      sendMessage(
-        "critique:note",
-        { ref: point.ref ?? "e0", text: parts.filter(Boolean).join(" ") },
-        tabId
-      )
+      note(point.ref ?? "e0", parts.filter(Boolean).join(" "))
         .then((ok) => {
           if (ok) {
             patch({ noted: [...review.noted, point.id] });
-          } else {
-            setNotice(GONE);
           }
         })
-        .catch(() => setNotice(GONE));
+        .catch(() => undefined);
     },
-    [patch, review.noted, review.tried, tabId]
+    [note, patch, review.noted, review.tried]
   );
-  const reveal = useCallback(
-    (ref: string) => {
-      if (tabId !== null) {
-        sendMessage("critique:reveal", { ref }, tabId)
-          .then((ok) => {
-            if (!ok) {
-              setNotice(GONE);
-            }
-          })
-          .catch(() => setNotice(GONE));
-      }
-    },
-    [tabId]
-  );
-
-  if (settings === null) {
-    return null;
-  }
-  if (!settings.apiKey) {
-    return <ConnectCard />;
-  }
-  if (state.page === null) {
-    return (
-      <EmptyState
-        action={
-          <Button onClick={onStart} variant="primary">
-            Start inspecting
-          </Button>
-        }
-        mascot="hovering"
-        title="Start on this page first"
-      >
-        The review measures the page through the inspector. Start it, then come
-        back here.
-      </EmptyState>
-    );
-  }
 
   const selectionHint = state.selection
     ? `${state.selection.description.label} and what's around it`
@@ -459,14 +307,7 @@ export function ReviewView({ onStart, state, tabId }: ReviewViewProps) {
 
   return (
     <section className="flex flex-col">
-      <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4 shadow-[inset_0_-1px_0_var(--color-hairline-soft)]">
-        <div className="flex items-center justify-between">
-          <h2 className="m-0 text-sm font-semibold">Design review</h2>
-          <Button onClick={toggleSettings} size="sm" variant="ghost">
-            {showSettings ? "Done" : "Settings"}
-          </Button>
-        </div>
-        {showSettings ? <AiSettingsSection settings={settings} /> : null}
+      <div className="flex flex-col gap-3 px-4 pt-1 pb-4 shadow-[inset_0_-1px_0_var(--color-hairline-soft)]">
         <div className="flex gap-2">
           <ScopePill
             active={scope === "selection"}

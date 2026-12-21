@@ -543,6 +543,14 @@ async def main() -> None:
                         return
                     text = next(part["text"] for part in body["messages"][1]["content"] if part["type"] == "text")
                     import re as _re
+                    if body["messages"][0]["content"].startswith("You are a senior frontend engineer"):
+                        sent["ask"] = body
+                        asked = _re.search(r"Question about (e\d+) ", text).group(1)
+                        reply = {"answer": "The button sits lower because the card's text above it is taller than in the next card.",
+                                 "causes": [{"ref": asked, "property": "margin-top", "value": "16px", "explanation": "mt-4 stacks under content of a different height."}],
+                                 "fix": {"ref": asked, "add": ["h-12"], "remove": ["h-10"]}}
+                        await route.fulfill(json={"choices": [{"message": {"content": json.dumps(reply)}}]})
+                        return
                     button = _re.search(r'(e\d+) <button> \(Button\) "Get started"', text)
                     ref = button.group(1) if button else None
                     reply = {"summary": "Clean cards; the main button is a little small.", "points": [
@@ -605,6 +613,42 @@ async def main() -> None:
             await panel.get_by_role("option", name="Anthropic: Claude Sonnet Test").wait_for(state="attached")
             check(await panel.get_by_role("option", name="Text only").count() == 0, "settings list only models that take pictures")
             await panel.get_by_role("button", name="Done").click()
+            # Why is this off? A question about the selected button
+            await page.bring_to_front()
+            await page.get_by_role("button", name="Get started", exact=True).click()
+            await page.wait_for_timeout(300)
+            await panel.bring_to_front()
+            await panel.get_by_role("button", name="Why is this off?").click()
+            await panel.get_by_text('About Button "Get started"').wait_for()
+            await panel.get_by_role("button", name="Why isn't this aligned with its neighbour?").click()
+            check(await panel.get_by_label("Your question").input_value() == "Why isn't this aligned with its neighbour?",
+                  "a ready-made question fills the box")
+            await panel.get_by_role("button", name="Ask", exact=True).click()
+            await panel.get_by_text("The button sits lower because").wait_for(timeout=30000)
+            ask_text = next(p["text"] for p in sent["ask"]["messages"][1]["content"] if p["type"] == "text")
+            ask_image = next(p["image_url"]["url"] for p in sent["ask"]["messages"][1]["content"] if p["type"] == "image_url")
+            check(("Why isn't this aligned with its neighbour?" in ask_text and "Near misses (edges and centers within 8px of each other):" in ask_text
+                  and '<button> (Button) "Get started"' in ask_text and "Contact sales" in ask_text and ask_image.startswith("data:image/jpeg")),
+                  "the question goes with the button, its neighbours, near misses and a marked picture")
+            check(await panel.get_by_text("margin-top: 16px").count() == 1, "the answer lists the property behind it")
+            await panel.get_by_role("button", name="Try it").click()
+            await page.wait_for_timeout(400)
+            check(round(await page.evaluate(height_js)) == 48, "Try it applies the fix (40px → 48px)")
+            await panel.screenshot(path=OUT / "20-ask.png", full_page=True)
+            await panel.get_by_role("button", name="Undo").click()
+            await page.wait_for_timeout(400)
+            check(round(await page.evaluate(height_js)) == 40, "Undo puts it back")
+            await panel.get_by_role("button", name="Add note").click()
+            await panel.get_by_role("button", name="Noted").wait_for()
+            notes = await sw.evaluate("async (url) => (await chrome.storage.local.get(`kestrel:notes:${url}`))[`kestrel:notes:${url}`]", URL.split("?")[0])
+            last = (notes or [{}])[-1]
+            check(last.get("text", "").startswith("Why isn't this aligned with its neighbour? The button sits lower")
+                  and "Suggested: remove `h-10`, add `h-12`." in last.get("text", ""),
+                  "Add note keeps the question, the answer and the suggested change")
+            await panel.get_by_role("button", name="Review the design").click()
+            check(await panel.get_by_text("Button is below the 44px touch target").count() == 1,
+                  "switching back keeps the design review")
+
             await ctx.unroute("https://openrouter.ai/api/v1/**")
 
             # Ctrl+Shift+K on the page closes the open panel (Kestrel handles the key itself)

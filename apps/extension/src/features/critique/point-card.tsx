@@ -1,5 +1,6 @@
 import type {
   CritiqueElement,
+  CritiqueFix,
   CritiquePoint,
   Severity,
 } from "@kestrel/inspector-core";
@@ -24,6 +25,47 @@ const CATEGORY_NAMES: Record<CritiquePoint["category"], string> = {
   consistency: "Consistency",
   touch: "Touch target",
 };
+
+/** A fix's classes: removed ones struck through, added ones in selection blue (grey if unbuildable). */
+export function ClassDiff({
+  fix,
+  isBuildable,
+}: {
+  fix: CritiqueFix;
+  isBuildable: (name: string) => boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1 font-mono text-[11.5px]">
+      {fix.remove.map((name) => (
+        <span
+          className="bg-mist text-slate rounded-[5px] px-1.5 py-0.5 line-through decoration-1"
+          key={`-${name}`}
+          title="Remove"
+        >
+          {name}
+        </span>
+      ))}
+      {fix.add.map((name) => (
+        <span
+          className={cn(
+            "rounded-[5px] px-1.5 py-0.5",
+            isBuildable(name)
+              ? "text-ultramarine-ink bg-[#EEF2FF]"
+              : "bg-mist text-slate"
+          )}
+          key={`+${name}`}
+          title={
+            isBuildable(name)
+              ? "Add"
+              : "Not a Tailwind class on this page; it can't be tried"
+          }
+        >
+          +{name}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /** `<button> "Get started"`, or the component name when it has one. */
 export function elementName(element: CritiqueElement): string {
@@ -108,37 +150,7 @@ export function PointCard({
           {elementName(element)}
         </button>
       ) : null}
-      {fix ? (
-        <div className="flex flex-wrap gap-1 font-mono text-[11.5px]">
-          {fix.remove.map((name) => (
-            <span
-              className="bg-mist text-slate rounded-[5px] px-1.5 py-0.5 line-through decoration-1"
-              key={`-${name}`}
-              title="Remove"
-            >
-              {name}
-            </span>
-          ))}
-          {fix.add.map((name) => (
-            <span
-              className={cn(
-                "rounded-[5px] px-1.5 py-0.5",
-                isBuildable(name)
-                  ? "text-ultramarine-ink bg-[#EEF2FF]"
-                  : "bg-mist text-slate"
-              )}
-              key={`+${name}`}
-              title={
-                isBuildable(name)
-                  ? "Add"
-                  : "Not a Tailwind class on this page; it can't be tried"
-              }
-            >
-              +{name}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      {fix ? <ClassDiff fix={fix} isBuildable={isBuildable} /> : null}
       <div className="-ml-2 flex flex-wrap gap-0.5">
         {canTry && !tried ? (
           <Button onClick={tryIt} size="sm" variant="ghost">
