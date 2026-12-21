@@ -30,6 +30,11 @@ export const SpacingIcon = (p: IconProps) => (
     <rect height="8" rx="1" width="8" x="8" y="8" />
   </svg>
 );
+export const CssIcon = (p: IconProps) => (
+  <svg aria-hidden="true" {...base} {...p}>
+    <path d="M8 4H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1" />
+  </svg>
+);
 export const TypeIcon = (p: IconProps) => (
   <svg aria-hidden="true" {...base} {...p}>
     <path d="M5 6V4h14v2M12 4v16M9 20h6" />

@@ -518,6 +518,42 @@ async def main() -> None:
             await page.evaluate("() => document.querySelector('kestrel-hud').shadowRoot.querySelector('[aria-label=\"Move toolbar to the bottom\"]').click()")
             await page.wait_for_timeout(200)
 
+            # CSS card: I toggles it; it follows the pointer, else shows the selection
+            if not (await sw.evaluate(STATE, URL))["res"]["enabled"]:
+                await sw.evaluate(ENABLE, URL)
+            await page.bring_to_front()
+            card_btn = page.get_by_role("button", name="Show the CSS card (I)")
+            check(await card_btn.count() == 1 and await card_btn.get_attribute("aria-pressed") == "false",
+                  "the toolbar has a CSS card toggle, off by default")
+            await page.keyboard.press("Escape")  # clear any selection
+            await page.wait_for_timeout(200)
+            if not (await sw.evaluate(STATE, URL))["res"]["enabled"]:
+                await sw.evaluate(ENABLE, URL)
+            await page.mouse.move(5, 5)
+            await page.keyboard.press("i")
+            hover_box = await page.locator("#font-probe").bounding_box()
+            await page.mouse.move(hover_box["x"] + 20, hover_box["y"] + hover_box["height"] / 2)
+            css_card = page.locator("[data-css-card]")
+            await css_card.wait_for()
+            text = await css_card.inner_text()
+            check("PageFont" in text and "28px" in text and "Regular" in text,
+                  f"pressing I shows the CSS card for what the pointer is over ({text.splitlines()[0:2]})")
+            check(await page.get_by_role("button", name="Hide the CSS card (I)").get_attribute("aria-pressed") == "true",
+                  "the toolbar button shows the card is on")
+            pro = page.locator("[data-kestrel-src]").first
+            pro_box = await pro.bounding_box()
+            await page.mouse.click(pro_box["x"] + pro_box["width"] - 6, pro_box["y"] + 6)
+            await page.wait_for_timeout(300)
+            text = await css_card.inner_text(timeout=5000)
+            check(text.startswith("Selected") and "24px" in text and "12px" in text and "#ffffff" in text,
+                  f"on the selection, the card shows its padding, radius and background ({text.splitlines()[0:2]})")
+            await page.screenshot(path=OUT / "21-css-card.png")
+            saved = await sw.evaluate("async () => (await chrome.storage.local.get('kestrel:hud:css-card'))['kestrel:hud:css-card']")
+            check(saved is True, "the CSS card setting is remembered")
+            await page.keyboard.press("i")
+            await page.wait_for_timeout(200)
+            check(await css_card.count() == 0, "pressing I again hides it")
+
             # Review tab: AI design critique, with OpenRouter answered by the test
             sent = {}
 

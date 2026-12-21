@@ -6,6 +6,7 @@ import {
   AskIcon,
   CloseIcon,
   ColorIcon,
+  CssIcon,
   DockIcon,
   InspectIcon,
   MeasureIcon,
@@ -78,11 +79,13 @@ interface ToolbarProps {
   onMoveDock: () => void;
   onOpenPanel: () => void;
   onPickColor: () => void;
+  onToggleCss: () => void;
   onToggleNotes: () => void;
   onToggleSpacing: () => void;
   onToggleType: () => void;
   onToggleYoink: () => void;
   onUseInspect: () => void;
+  showCss: boolean;
   showSpacing: boolean;
   tool: Tool;
 }
@@ -95,11 +98,13 @@ export function Toolbar({
   hint,
   noteCount,
   onToggleNotes,
+  onToggleCss,
   onToggleSpacing,
   onPickColor,
   onToggleType,
   onToggleYoink,
   onUseInspect,
+  showCss,
   showSpacing,
   tool,
   onMoveDock,
@@ -149,6 +154,14 @@ export function Toolbar({
           toggle
         >
           <SpacingIcon />
+        </ToolButton>
+        <ToolButton
+          label={showCss ? "Hide the CSS card (I)" : "Show the CSS card (I)"}
+          onClick={onToggleCss}
+          pressed={showCss}
+          toggle
+        >
+          <CssIcon />
         </ToolButton>
         <ToolButton
           label="Read type (T)"

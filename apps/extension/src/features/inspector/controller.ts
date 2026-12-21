@@ -230,6 +230,12 @@ export function createInspectorController(
     return false;
   };
 
+  /** Single-letter shortcuts that aren't tools: C picks a color, I shows or hides the CSS card. */
+  const LETTER_ACTIONS: Record<string, (() => void) | undefined> = {
+    c: () => hooks.onPickColor(),
+    i: () => store.setState((s) => ({ showCss: !s.showCss })),
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     // Typing in Kestrel's note box or in a field on the page: no shortcuts.
     if (isTyping(event) || onModifierKey(event)) {
@@ -240,9 +246,9 @@ export function createInspectorController(
       onEscape(event);
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       onArrow(event);
-    } else if (plainKey && event.key.toLowerCase() === "c") {
+    } else if (plainKey && LETTER_ACTIONS[event.key.toLowerCase()]) {
       claim(event);
-      hooks.onPickColor();
+      LETTER_ACTIONS[event.key.toLowerCase()]?.();
     } else if (plainKey && TOOL_KEYS[event.key.toLowerCase()]) {
       claim(event);
       const wanted = TOOL_KEYS[event.key.toLowerCase()] as Tool;

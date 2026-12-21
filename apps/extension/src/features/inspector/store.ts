@@ -38,6 +38,8 @@ export interface InspectorStore {
   /** The last color the eyedropper picked, shown in a card by the toolbar. */
   picked: ColorMatches | null;
   selected: Target | null;
+  /** Whether the CSS card shows beside the hovered or selected element. */
+  showCss: boolean;
   /** Whether the padding and margin handles show on the selection. */
   showSpacing: boolean;
   tool: Tool;
@@ -50,6 +52,7 @@ export const useInspectorStore = create<InspectorStore>(() => ({
   composer: null,
   picked: null,
   yoinkFor: null,
+  showCss: false,
   showSpacing: true,
   tool: "inspect",
   dragging: false,

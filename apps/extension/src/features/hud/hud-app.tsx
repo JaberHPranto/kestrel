@@ -22,8 +22,10 @@ import { useInspectorStore } from "../inspector/store";
 import { NoteComposer } from "../notes/note-composer";
 import { NotePins } from "../notes/note-pins";
 import { YoinkCard } from "../yoink/yoink-card";
+import { CssCardLayer } from "./css-card";
 import { Toolbar } from "./toolbar";
 import { TypeReadout } from "./type-readout";
+import { useCssCardSetting } from "./use-css-card-setting";
 import { useToolbarDock } from "./use-toolbar-dock";
 
 const PANEL_FALLBACK_HINT =
@@ -61,6 +63,7 @@ function hintFor(
 
 /** Root of the on-page HUD. Everything is drawn in viewport coordinates over the page. */
 export function HudApp({ controller }: { controller: InspectorController }) {
+  useCssCardSetting();
   const {
     enabled,
     hovered,
@@ -69,6 +72,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
     dragging,
     tool,
     composer,
+    showCss,
     showSpacing,
     picked,
     yoinkFor,
@@ -121,6 +125,10 @@ export function HudApp({ controller }: { controller: InspectorController }) {
   );
   const toggleSpacing = useCallback(
     () => useInspectorStore.setState((s) => ({ showSpacing: !s.showSpacing })),
+    []
+  );
+  const toggleCss = useCallback(
+    () => useInspectorStore.setState((s) => ({ showCss: !s.showCss })),
     []
   );
   const openNote = useCallback(
@@ -210,6 +218,7 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         <TypeReadout el={(hovered ?? selected)?.el as Element} />
       ) : null}
       <NotePins notes={notes} onOpen={openNote} />
+      <CssCardLayer dock={dock} />
       {yoinkFor?.isConnected ? <YoinkCard dock={dock} el={yoinkFor} /> : null}
       {composer?.el.isConnected ? (
         <NoteComposer composer={composer} dock={dock} key={composer.openedAt} />
@@ -234,11 +243,13 @@ export function HudApp({ controller }: { controller: InspectorController }) {
         onMoveDock={moveDock}
         onOpenPanel={openPanel}
         onPickColor={pick}
+        onToggleCss={toggleCss}
         onToggleNotes={toggleNotes}
         onToggleSpacing={toggleSpacing}
         onToggleType={toggleType}
         onToggleYoink={toggleYoink}
         onUseInspect={useInspect}
+        showCss={showCss}
         showSpacing={showSpacing}
         tool={tool}
       />
