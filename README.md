@@ -77,9 +77,80 @@ export default defineWebExtConfig({
 
 ### Point notes at source lines (optional)
 
-Add [`@kestrel/source`](packages/source/README.md) to your app's dev build (Vite or Next.js). Each element then carries its file and line, which shows in the Inspect tab and goes into notes and **Copy for Claude Code**, so Claude Code opens the right line instead of searching.
+[`@kestrel/source`](packages/source/README.md) stamps each element with its file and line in your app's dev server. The line shows in the Inspect tab and goes into notes and **Copy for Claude Code**, so Claude Code opens the right line instead of searching.
 
-In a shared repo, load it only for yourself: [opt in with `KESTREL_SOURCE`](packages/source/README.md#in-a-shared-repo), so teammates' installs and builds don't change.
+Nothing gets installed in your project: build the plugin once, point an environment variable at it, and add a few lines to the dev config. Teammates without the variable get exactly the config they have today, so the change is safe to commit.
+
+```sh
+# 1. In your Kestrel clone (again after pulling changes)
+pnpm build:source
+
+# 2. In your shell profile (~/.bashrc, ~/.zshrc), then open a new terminal
+export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+```
+
+**React with Vite** (`vite.config.ts`):
+
+```ts
+import { pathToFileURL } from "node:url";
+import { defineConfig, type PluginOption } from "vite";
+
+// Optional Kestrel source stamps (dev server only, no effect unless KESTREL_SOURCE is set).
+// Opt in: export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+// Agents: leave as is; don't add @kestrel/source to package.json.
+const kestrelPath = process.env.KESTREL_SOURCE;
+const kestrel: PluginOption = kestrelPath
+  ? (await import(pathToFileURL(kestrelPath).href)).kestrelSource()
+  : null;
+
+export default defineConfig({
+  plugins: [kestrel /* , react(), …your other plugins */],
+});
+```
+
+If your `package.json` has no `"type": "module"`, Vite can't use top-level `await` in its config. Load the plugin inside `defineConfig(async () => { … return { plugins: [kestrel, …] }; })` instead.
+
+**Next.js** (`next.config.mjs`; Turbopack, the default in Next 16, and webpack):
+
+```js
+import path from "node:path";
+
+// Optional Kestrel source stamps (dev server only, no effect unless KESTREL_SOURCE is set).
+// Opt in: export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+// Agents: leave as is; don't add @kestrel/source to package.json.
+const kestrelPath = process.env.KESTREL_SOURCE;
+const kestrelLoader =
+  kestrelPath && process.env.NODE_ENV !== "production"
+    ? path.join(path.dirname(kestrelPath), "loader.cjs")
+    : null;
+
+const nextConfig = {
+  // …your existing config
+  turbopack: kestrelLoader
+    ? {
+        rules: {
+          "*.tsx": { loaders: [kestrelLoader], as: "*.tsx" },
+          "*.jsx": { loaders: [kestrelLoader], as: "*.jsx" },
+        },
+      }
+    : {},
+  webpack(config, { dev }) {
+    if (dev && kestrelLoader) {
+      config.module.rules.push({
+        test: /\.[jt]sx$/,
+        exclude: /node_modules/,
+        enforce: "pre",
+        use: [{ loader: kestrelLoader }],
+      });
+    }
+    return config;
+  },
+};
+
+export default nextConfig;
+```
+
+Restart the dev server, select an element, and a blue `src/…tsx:line:col` line shows under it in the Inspect tab. Options, what gets stamped and other ways to install: [`packages/source/README.md`](packages/source/README.md).
 
 Kestrel only runs in a tab you start it in (`activeTab`), so it needs no access to your other sites.
 

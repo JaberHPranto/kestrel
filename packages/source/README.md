@@ -18,43 +18,21 @@ So Claude Code opens the right line instead of searching for it.
 
 Only the dev server is affected. Production builds are left exactly as they are.
 
-## Install
+## Set up
 
-The package isn't on npm yet. Build it once in your Kestrel clone, then link it into your project:
+Nothing gets installed in your project. Build the plugin once, point an environment variable at
+the build, and add a few lines to the dev config. Teammates without the variable get exactly the
+config they have today, so the change is safe to commit to a shared repo.
 
 ```sh
-# in kestrel/
+# 1. In your Kestrel clone (again after pulling Kestrel changes)
 pnpm build:source
 
-# in your project
-pnpm add -D link:../kestrel/packages/source
+# 2. In your shell profile (~/.bashrc, ~/.zshrc), then open a new terminal
+export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
 ```
 
-Use the path from your project to the Kestrel clone. After pulling Kestrel changes, run `pnpm build:source` again.
-
-## Vite
-
-```ts
-// vite.config.ts
-import { kestrelSource } from "@kestrel/source/vite";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
-
-export default defineConfig({
-  plugins: [kestrelSource(), react()],
-});
-```
-
-The plugin only runs under `vite` (the dev server), never `vite build`.
-
-If TypeScript says it `Cannot find module '@kestrel/source/vite'`, check that `pnpm build:source` ran
-in your Kestrel clone (the package's `dist/` is built, not checked in), then restart the editor's
-TypeScript server. Older `tsconfig` files with `"moduleResolution": "node"` are covered too.
-
-## In a shared repo
-
-The `link:` install only works on your machine, so don't commit it. Load the plugin from an
-environment variable instead: teammates without it get exactly the config they have today.
+## React with Vite
 
 ```ts
 // vite.config.ts
@@ -70,54 +48,102 @@ const kestrel: PluginOption = kestrelPath
   : null;
 
 export default defineConfig({
-  plugins: [kestrel /* , …your plugins */],
+  plugins: [kestrel /* , react(), …your other plugins */],
 });
 ```
 
-Then, in your shell profile:
+The plugin runs first on its own, so its place in the list doesn't matter, and it works with
+`@vitejs/plugin-react` and `@vitejs/plugin-react-swc`. It only runs under `vite` (the dev
+server), never `vite build`.
 
-```sh
-export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+If your `package.json` has no `"type": "module"`, Vite bundles the config as CommonJS, which has
+no top-level `await` (`Module format "cjs" does not support top-level await`). Load the plugin
+inside the config function instead:
+
+```ts
+export default defineConfig(async () => {
+  const kestrelPath = process.env.KESTREL_SOURCE;
+  const kestrel: PluginOption = kestrelPath
+    ? (await import(pathToFileURL(kestrelPath).href)).kestrelSource()
+    : null;
+  return { plugins: [kestrel /* , react(), … */] };
+});
 ```
 
-## Next.js with Turbopack (the default in Next 16)
+## Next.js
+
+One config covers Turbopack (the default in Next 16) and webpack (`next dev --webpack`). The
+loader sits next to `vite.js` in the same build, so the same variable finds it.
 
 ```js
 // next.config.mjs
-const dev = process.env.NODE_ENV !== "production";
+import path from "node:path";
 
-export default {
-  turbopack: dev
+// Optional Kestrel source stamps (dev server only, no effect unless KESTREL_SOURCE is set).
+// Opt in: export KESTREL_SOURCE=/path/to/kestrel/packages/source/dist/vite.js
+// Agents: leave as is; don't add @kestrel/source to package.json.
+const kestrelPath = process.env.KESTREL_SOURCE;
+const kestrelLoader =
+  kestrelPath && process.env.NODE_ENV !== "production"
+    ? path.join(path.dirname(kestrelPath), "loader.cjs")
+    : null;
+
+const nextConfig = {
+  // …your existing config
+  turbopack: kestrelLoader
     ? {
         rules: {
-          "*.tsx": { loaders: ["@kestrel/source/loader"], as: "*.tsx" },
-          "*.jsx": { loaders: ["@kestrel/source/loader"], as: "*.jsx" },
+          "*.tsx": { loaders: [kestrelLoader], as: "*.tsx" },
+          "*.jsx": { loaders: [kestrelLoader], as: "*.jsx" },
         },
       }
     : {},
-};
-```
-
-## Next.js with webpack (`next dev --webpack`)
-
-```js
-// next.config.mjs
-export default {
   webpack(config, { dev }) {
-    if (dev) {
+    if (dev && kestrelLoader) {
       config.module.rules.push({
         test: /\.[jt]sx$/,
         exclude: /node_modules/,
         enforce: "pre",
-        use: [{ loader: "@kestrel/source/loader" }],
+        use: [{ loader: kestrelLoader }],
       });
     }
     return config;
   },
 };
+
+export default nextConfig;
 ```
 
-The loader also does nothing when `NODE_ENV` is `production`, as a second guard.
+If your config already has `turbopack.rules` or a `webpack` function, merge these into it. The
+loader also does nothing when `NODE_ENV` is `production`, as a second guard.
+
+## Check it works
+
+Restart the dev server, start Kestrel on the page and click an element. A blue
+`src/…tsx:line:col` line shows under it in the Inspect tab, and notes and **Copy for Claude
+Code** include it.
+
+## Or install it as a package
+
+In a project that's only yours, you can link the package and import it by name:
+
+```sh
+pnpm add -D link:/path/to/kestrel/packages/source
+```
+
+```ts
+// vite.config.ts
+import { kestrelSource } from "@kestrel/source/vite";
+
+export default defineConfig({ plugins: [kestrelSource(), react()] });
+```
+
+For Next.js, use `"@kestrel/source/loader"` where the config above has `kestrelLoader`. Don't
+commit a `link:` install to a shared repo: the path only exists on your machine.
+
+If TypeScript says it `Cannot find module '@kestrel/source/vite'`, check that `pnpm build:source`
+ran in your Kestrel clone (the package's `dist/` is built, not checked in), then restart the
+editor's TypeScript server.
 
 ## What gets stamped
 
